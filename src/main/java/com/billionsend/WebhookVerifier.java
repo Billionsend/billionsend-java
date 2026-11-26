@@ -113,7 +113,7 @@ public final class WebhookVerifier {
     }
 
     boolean matched = false;
-    for (String candidate : signature.split(" ")) {
+    for (String candidate : signature.split("\\s+")) {
       int comma = candidate.indexOf(',');
       if (comma == -1 || !candidate.substring(0, comma).equals("v1")) {
         continue;
@@ -150,13 +150,12 @@ public final class WebhookVerifier {
       Object value = entry.getValue();
       if (value instanceof Collection<?>) {
         Collection<?> values = (Collection<?>) value;
-        return values.isEmpty() ? null : String.valueOf(values.iterator().next());
-      }
-      if (value instanceof String[]) {
+        value = values.isEmpty() ? null : values.iterator().next();
+      } else if (value instanceof String[]) {
         String[] values = (String[]) value;
-        return values.length == 0 ? null : values[0];
+        value = values.length == 0 ? null : values[0];
       }
-      return value == null ? null : value.toString();
+      return value == null ? null : value.toString().strip();
     }
     return null;
   }
@@ -172,8 +171,8 @@ public final class WebhookVerifier {
   /** The key of a {@code whsec_} secret: canonical base64 of 24 to 64 bytes. */
   private static byte[] secretKey(String secret) {
     String encoded =
-        secret != null && secret.startsWith(SECRET_PREFIX)
-            ? secret.substring(SECRET_PREFIX.length())
+        secret != null && secret.strip().startsWith(SECRET_PREFIX)
+            ? secret.strip().substring(SECRET_PREFIX.length())
             : null;
     byte[] key = encoded == null ? null : decodeBase64(encoded);
     if (key == null

@@ -13,6 +13,9 @@ import java.util.Iterator;
 import java.util.NoSuchElementException;
 import java.util.Objects;
 import java.util.Set;
+import java.util.concurrent.Future;
+import java.util.concurrent.ScheduledThreadPoolExecutor;
+import java.util.concurrent.TimeUnit;
 
 /**
  * A live inbox event stream. Iterate it once, inside try-with-resources: closing it closes the
@@ -26,8 +29,8 @@ import java.util.Set;
  * }
  * }</pre>
  *
- * <p>When the connection drops (the server also closes every stream about every ten minutes) it
- * reconnects with {@code Last-Event-ID}, and the events in between are replayed first, unless
+ * <p>When the connection drops (the server also closes every stream about every ten minutes), or
+ * stays silent past {@link EventStreamOptions#idleTimeout()}, it reconnects with {@code Last-Event-ID}, and the events in between are replayed first, unless
  * {@link EventStreamOptions.Builder#reconnect(boolean) reconnect} is off. A connection that
  * opened is no failure however it ends, so a quiet inbox's stream goes on for ever. A reconnect
  * the API refuses with a {@code retry-after} (a 429 or a 5xx) waits that long, and one longer
@@ -67,6 +70,8 @@ public final class EventStream implements Iterable<InboxStreamItem>, AutoCloseab
     void sleep(long millis) throws InterruptedException;
   }
 
+  private static final ScheduledThreadPoolExecutor IDLE_TIMER = idleTimer();
+
   private final Connector connector;
   private final EventStreamOptions options;
   private final Set<String> endsOn;
@@ -101,6 +106,25 @@ public final class EventStream implements Iterable<InboxStreamItem>, AutoCloseab
     this.sleeper = sleeper;
     this.lastEventId = options.lastEventId();
     this.delayMillis = options.reconnectDelay().toMillis();
+  }
+
+  /** Closes a connection that stays silent past the idle timeout; {@code null} when it is off. */
+  private Future<?> closeWhenIdle(StreamConnection current) {
+    long millis = options.idleTimeout().toMillis();
+    return millis > 0 ? IDLE_TIMER.schedule(current::close, millis, TimeUnit.MILLISECONDS) : null;
+  }
+
+  private static ScheduledThreadPoolExecutor idleTimer() {
+    ScheduledThreadPoolExecutor timer =
+        new ScheduledThreadPoolExecutor(
+            1,
+            task -> {
+              Thread thread = new Thread(task, "billionsend-stream-idle");
+              thread.setDaemon(true);
+              return thread;
+            });
+    timer.setRemoveOnCancelPolicy(true);
+    return timer;
   }
 
   /** The id of the last event received: pass it as {@code lastEventId} to resume later. */
@@ -198,6 +222,10 @@ public final class EventStream implements Iterable<InboxStreamItem>, AutoCloseab
           ServerSentEvent event;
           while ((event = nextEvent(current)) != null) {
             failures = 0;
+            if (event.event() == null) {
+              lastEventId = event.id();
+              continue;
+            }
             if (StreamGapEvent.EVENT.equals(event.event())) {
               if (gapSeen && Objects.equals(gapAt, lastEventId)) {
                 continue;
@@ -279,6 +307,8 @@ public final class EventStream implements Iterable<InboxStreamItem>, AutoCloseab
           return null;
         }
         int read;
+        // Timed only while waiting for bytes, so a slow consumer never loses the connection.
+        Future<?> idle = closeWhenIdle(current);
         try {
           InputStream body = current.body();
           read = body.read(chunk);
@@ -286,6 +316,10 @@ public final class EventStream implements Iterable<InboxStreamItem>, AutoCloseab
           // The connection dropped; the caller reconnects.
           parser = null;
           return null;
+        } finally {
+          if (idle != null) {
+            idle.cancel(false);
+          }
         }
         if (read < 0) {
           pending.addAll(parser.finish());

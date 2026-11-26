@@ -101,6 +101,12 @@ class WebhookVerifierTest {
   }
 
   @Test
+  void ignoresWhitespaceAroundTheSecretAndTheHeadersAndBetweenSignatures() throws Exception {
+    String both = " " + sign(randomSecret(32), ID, TIMESTAMP, PAYLOAD) + "\t " + SIGNATURE + "\n";
+    verify(PAYLOAD, headersOf(both, " " + TIMESTAMP + "\n"), " " + SECRET + "\n", AT);
+  }
+
+  @Test
   void refusesATimestampOutsideTheToleranceEitherWay() {
     Instant late = AT.plusSeconds(301);
     Instant early = AT.minusSeconds(301);

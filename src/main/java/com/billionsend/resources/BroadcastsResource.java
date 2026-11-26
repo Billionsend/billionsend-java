@@ -275,6 +275,204 @@ public final class BroadcastsResource {
   }
 
   /**
+   * List broadcast recipients.
+   *
+   * <p>The recipients of a broadcast that had one outcome: <code>type</code> (required) is sent,
+   * delivered, opened, clicked, bounced, complained, unsubscribed or suppressed. <code>email</code>
+   * narrows to one address; <code>bounce_type</code> (permanent, transient or undetermined) narrows
+   * bounces. Read from the delivery records, newest recipient first. Newest first, with cursor
+   * pagination: <code>after</code> takes the last id of a page and pages toward older items,
+   * <code>before</code> takes the first id and pages back toward newer ones.
+   *
+   * <p><code>GET /broadcasts/{id}/recipients</code>
+   *
+   * @param id the {@code id} path parameter
+   * @param query the query parameters, {@code null} values left out: {@code limit}, {@code after},
+   *     {@code before}, {@code type} (required), {@code email}, {@code bounce_type}
+   * @param options per-call options, or {@code null}
+   * @return the answer ({@code ListBroadcastRecipientsResponse})
+   * @throws BillionSendException when the call fails
+   */
+  public JsonNode recipients(String id, Map<String, ?> query, RequestOptions options) {
+    return transport.execute(
+        Call.of("GET", "/broadcasts/{id}/recipients")
+            .path("id", id)
+            .query(query),
+        options);
+  }
+
+  /**
+   * List broadcast recipients.
+   *
+   * <p>Same as {@link #recipients(String, Map, RequestOptions)} without the omitted arguments.
+   *
+   * @param id the {@code id} path parameter
+   * @param query the query parameters, {@code null} values left out: {@code limit}, {@code after},
+   *     {@code before}, {@code type} (required), {@code email}, {@code bounce_type}
+   * @return the answer
+   */
+  public JsonNode recipients(String id, Map<String, ?> query) {
+    return recipients(id, query, (RequestOptions) null);
+  }
+
+  /**
+   * Every item of {@link #recipients(String, Map, RequestOptions)}, fetching pages as the loop asks
+   * for them.
+   *
+   * <p>Walks in the list's own order from <code>after</code> (or the first page) on; start with
+   * <code>before</code> instead to walk the other way. A failed page is thrown as its {@link
+   * BillionSendException}.
+   *
+   * @param id the {@code id} path parameter
+   * @param query the query parameters, {@code null} values left out: {@code limit}, {@code after},
+   *     {@code before}, {@code type} (required), {@code email}, {@code bounce_type}
+   * @param options per-call options for every page, or {@code null}
+   * @return the items, fetched as the loop asks for them
+   */
+  public CursorIterable recipientsAll(String id, Map<String, ?> query, RequestOptions options) {
+    return new CursorIterable(page -> recipients(id, page, options), query);
+  }
+
+  /**
+   * Every item of {@link #recipients(String, Map, RequestOptions)}, fetching pages as the loop asks
+   * for them.
+   *
+   * <p>Same as {@link #recipientsAll(String, Map, RequestOptions)} without the omitted arguments.
+   *
+   * @param id the {@code id} path parameter
+   * @param query the query parameters, {@code null} values left out: {@code limit}, {@code after},
+   *     {@code before}, {@code type} (required), {@code email}, {@code bounce_type}
+   * @return the items, fetched as the loop asks for them
+   */
+  public CursorIterable recipientsAll(String id, Map<String, ?> query) {
+    return recipientsAll(id, query, (RequestOptions) null);
+  }
+
+  /**
+   * List broadcast clicked links.
+   *
+   * <p>The links recipients clicked in a broadcast, most clicked first, from the statistics (the
+   * same counts as <code>GET /emails/metrics/links</code>). Newest first, with cursor pagination:
+   * <code>after</code> takes the last id of a page and pages toward older items,
+   * <code>before</code> takes the first id and pages back toward newer ones.
+   *
+   * <p><code>GET /broadcasts/{id}/clicked-links</code>
+   *
+   * @param id the {@code id} path parameter
+   * @param query the query parameters, {@code null} values left out: {@code limit}, {@code after},
+   *     {@code before}
+   * @param options per-call options, or {@code null}
+   * @return the answer ({@code ListBroadcastClickedLinksResponse})
+   * @throws BillionSendException when the call fails
+   */
+  public JsonNode clickedLinks(String id, Map<String, ?> query, RequestOptions options) {
+    return transport.execute(
+        Call.of("GET", "/broadcasts/{id}/clicked-links")
+            .path("id", id)
+            .query(query),
+        options);
+  }
+
+  /**
+   * List broadcast clicked links.
+   *
+   * <p>Same as {@link #clickedLinks(String, Map, RequestOptions)} without the omitted arguments.
+   *
+   * @param id the {@code id} path parameter
+   * @param query the query parameters, {@code null} values left out: {@code limit}, {@code after},
+   *     {@code before}
+   * @return the answer
+   */
+  public JsonNode clickedLinks(String id, Map<String, ?> query) {
+    return clickedLinks(id, query, (RequestOptions) null);
+  }
+
+  /**
+   * List broadcast clicked links.
+   *
+   * <p>Same as {@link #clickedLinks(String, Map, RequestOptions)} without the omitted arguments.
+   *
+   * @param id the {@code id} path parameter
+   * @param options per-call options, or {@code null}
+   * @return the answer
+   */
+  public JsonNode clickedLinks(String id, RequestOptions options) {
+    return clickedLinks(id, (Map<String, ?>) null, options);
+  }
+
+  /**
+   * List broadcast clicked links.
+   *
+   * <p>Same as {@link #clickedLinks(String, Map, RequestOptions)} without the omitted arguments.
+   *
+   * @param id the {@code id} path parameter
+   * @return the answer
+   */
+  public JsonNode clickedLinks(String id) {
+    return clickedLinks(id, (Map<String, ?>) null, (RequestOptions) null);
+  }
+
+  /**
+   * Every item of {@link #clickedLinks(String, Map, RequestOptions)}, fetching pages as the loop
+   * asks for them.
+   *
+   * <p>Walks in the list's own order from <code>after</code> (or the first page) on; start with
+   * <code>before</code> instead to walk the other way. A failed page is thrown as its {@link
+   * BillionSendException}.
+   *
+   * @param id the {@code id} path parameter
+   * @param query the query parameters, {@code null} values left out: {@code limit}, {@code after},
+   *     {@code before}
+   * @param options per-call options for every page, or {@code null}
+   * @return the items, fetched as the loop asks for them
+   */
+  public CursorIterable clickedLinksAll(String id, Map<String, ?> query, RequestOptions options) {
+    return new CursorIterable(page -> clickedLinks(id, page, options), query);
+  }
+
+  /**
+   * Every item of {@link #clickedLinks(String, Map, RequestOptions)}, fetching pages as the loop
+   * asks for them.
+   *
+   * <p>Same as {@link #clickedLinksAll(String, Map, RequestOptions)} without the omitted arguments.
+   *
+   * @param id the {@code id} path parameter
+   * @param query the query parameters, {@code null} values left out: {@code limit}, {@code after},
+   *     {@code before}
+   * @return the items, fetched as the loop asks for them
+   */
+  public CursorIterable clickedLinksAll(String id, Map<String, ?> query) {
+    return clickedLinksAll(id, query, (RequestOptions) null);
+  }
+
+  /**
+   * Every item of {@link #clickedLinks(String, Map, RequestOptions)}, fetching pages as the loop
+   * asks for them.
+   *
+   * <p>Same as {@link #clickedLinksAll(String, Map, RequestOptions)} without the omitted arguments.
+   *
+   * @param id the {@code id} path parameter
+   * @param options per-call options for every page, or {@code null}
+   * @return the items, fetched as the loop asks for them
+   */
+  public CursorIterable clickedLinksAll(String id, RequestOptions options) {
+    return clickedLinksAll(id, (Map<String, ?>) null, options);
+  }
+
+  /**
+   * Every item of {@link #clickedLinks(String, Map, RequestOptions)}, fetching pages as the loop
+   * asks for them.
+   *
+   * <p>Same as {@link #clickedLinksAll(String, Map, RequestOptions)} without the omitted arguments.
+   *
+   * @param id the {@code id} path parameter
+   * @return the items, fetched as the loop asks for them
+   */
+  public CursorIterable clickedLinksAll(String id) {
+    return clickedLinksAll(id, (Map<String, ?>) null, (RequestOptions) null);
+  }
+
+  /**
    * Send a broadcast.
    *
    * <p><code>POST /broadcasts/{id}/send</code>

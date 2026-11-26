@@ -18,6 +18,7 @@ public final class EventStreamOptions {
   private final boolean reconnect;
   private final int maxReconnects;
   private final Duration reconnectDelay;
+  private final Duration idleTimeout;
   private final Duration timeout;
   private final Integer maxRetries;
 
@@ -27,6 +28,7 @@ public final class EventStreamOptions {
     this.reconnect = builder.reconnect;
     this.maxReconnects = builder.maxReconnects;
     this.reconnectDelay = builder.reconnectDelay;
+    this.idleTimeout = builder.idleTimeout;
     this.timeout = builder.timeout;
     this.maxRetries = builder.maxRetries;
   }
@@ -66,6 +68,14 @@ public final class EventStreamOptions {
     return reconnectDelay;
   }
 
+  /**
+   * How long an open connection may deliver nothing, not even the server's keep-alive comment (every
+   * 15 seconds), before it is dropped and reconnected (default 45 seconds; zero never drops it).
+   */
+  public Duration idleTimeout() {
+    return idleTimeout;
+  }
+
   /** The timeout of each connection attempt until the stream opens, or {@code null} for the client's. */
   public Duration timeout() {
     return timeout;
@@ -83,6 +93,7 @@ public final class EventStreamOptions {
     private boolean reconnect = true;
     private int maxReconnects = 5;
     private Duration reconnectDelay = Duration.ofSeconds(1);
+    private Duration idleTimeout = Duration.ofSeconds(45);
     private Duration timeout;
     private Integer maxRetries;
 
@@ -155,8 +166,24 @@ public final class EventStreamOptions {
     }
 
     /**
+     * Drops and reconnects an open connection that delivers nothing for this long, so that one that
+     * died silently does not hang the loop (default 45 seconds; the server writes a keep-alive every
+     * 15).
+     *
+     * @param idleTimeout zero or more; zero never drops the connection
+     * @return this builder
+     */
+    public Builder idleTimeout(Duration idleTimeout) {
+      if (idleTimeout == null || idleTimeout.isNegative()) {
+        throw new IllegalArgumentException("idleTimeout must be zero or more");
+      }
+      this.idleTimeout = idleTimeout;
+      return this;
+    }
+
+    /**
      * The timeout of each connection attempt until the stream opens (default: the client's). An
-     * open stream is not timed.
+     * open stream is timed only by {@link #idleTimeout(Duration)}.
      *
      * @param timeout a positive duration
      * @return this builder

@@ -32,6 +32,8 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * A local HTTP server that plays the API from the snapshot: it checks every request against its
@@ -47,15 +49,22 @@ public final class ContractMock {
     public final Map<String, List<String>> query;
     public final Map<String, String> headers;
     public final String body;
+    public final byte[] bytes;
     public volatile JsonNode response;
 
-    Hit(String key, String method, String rawPath, Map<String, List<String>> query, Map<String, String> headers, String body) {
+    Hit(String key, String method, String rawPath, Map<String, List<String>> query, Map<String, String> headers, byte[] bytes) {
       this.key = key;
       this.method = method;
       this.rawPath = rawPath;
       this.query = query;
       this.headers = headers;
-      this.body = body;
+      this.body = new String(bytes, StandardCharsets.UTF_8);
+      this.bytes = bytes;
+    }
+
+    /** The parts of a {@code multipart/form-data} body, by field name. */
+    public Map<String, Part> parts() {
+      return Part.parse(headers.get("content-type"), bytes);
     }
 
     /** The first value of a query parameter, or {@code null}. */
@@ -76,6 +85,53 @@ public final class ContractMock {
       } catch (JsonProcessingException e) {
         throw new IllegalStateException(e);
       }
+    }
+  }
+
+  /** One part of a multipart body; {@code fileName} and {@code contentType} are null on a text field. */
+  public record Part(String fileName, String contentType, byte[] content) {
+    private static final Pattern DISPOSITION =
+        Pattern.compile("content-disposition: form-data; name=\"([^\"]*)\"(?:; filename=\"([^\"]*)\")?");
+
+    public String text() {
+      return new String(content, StandardCharsets.UTF_8);
+    }
+
+    /** Parses the body strictly: any departure from the format is an {@link IllegalStateException}. */
+    static Map<String, Part> parse(String contentType, byte[] bytes) {
+      String prefix = "multipart/form-data; boundary=";
+      if (contentType == null || !contentType.startsWith(prefix)) {
+        throw new IllegalStateException("content type " + contentType);
+      }
+      String delimiter = "--" + contentType.substring(prefix.length());
+      // One byte per character, so offsets and contents survive.
+      String raw = new String(bytes, StandardCharsets.ISO_8859_1);
+      if (!raw.startsWith(delimiter) || !raw.endsWith("\r\n" + delimiter + "--\r\n")) {
+        throw new IllegalStateException("no opening or closing boundary");
+      }
+      Map<String, Part> out = new LinkedHashMap<>();
+      String inner = raw.substring(delimiter.length(), raw.length() - delimiter.length() - 6);
+      for (String piece : inner.split(Pattern.quote("\r\n" + delimiter))) {
+        int end = piece.indexOf("\r\n\r\n");
+        if (!piece.startsWith("\r\n") || end < 0) {
+          throw new IllegalStateException("a part without headers");
+        }
+        String[] lines = utf8(piece.substring(2, end)).split("\r\n");
+        Matcher disposition = DISPOSITION.matcher(lines[0]);
+        if (!disposition.matches()) {
+          throw new IllegalStateException("part header " + lines[0]);
+        }
+        String type = lines.length > 1 ? lines[1].replaceFirst("^content-type: ", "") : null;
+        byte[] content = piece.substring(end + 4).getBytes(StandardCharsets.ISO_8859_1);
+        if (out.put(disposition.group(1), new Part(disposition.group(2), type, content)) != null) {
+          throw new IllegalStateException("field sent twice: " + disposition.group(1));
+        }
+      }
+      return out;
+    }
+
+    private static String utf8(String latin1) {
+      return new String(latin1.getBytes(StandardCharsets.ISO_8859_1), StandardCharsets.UTF_8);
     }
   }
 
@@ -324,7 +380,7 @@ public final class ContractMock {
       Map<String, List<String>> query = parseQuery(exchange.getRequestURI().getRawQuery());
       Map<String, String> headers = new TreeMap<>();
       exchange.getRequestHeaders().forEach((k, v) -> headers.put(k.toLowerCase(), v.get(0)));
-      String body = new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
+      byte[] body = exchange.getRequestBody().readAllBytes();
       ContractSpec.Operation op = ContractSpec.match(method, rawPath);
       Hit hit = new Hit(op == null ? "UNKNOWN " + method + " " + rawPath : op.key, method, rawPath, query, Collections.unmodifiableMap(headers), body);
       hits.add(hit);
@@ -349,6 +405,41 @@ public final class ContractMock {
       violations.add("mock failure: " + e);
     } finally {
       exchange.close();
+    }
+  }
+
+  /** A form: declared fields only, the file as a file part, the JSON-encoded fields readable. */
+  private void checkForm(ContractSpec.Operation op, Hit hit) {
+    JsonNode properties = ContractSpec.resolve(op.requestSchema()).path("properties");
+    ObjectNode form = ContractSpec.MAPPER.createObjectNode();
+    try {
+      for (Map.Entry<String, Part> entry : hit.parts().entrySet()) {
+        String name = entry.getKey();
+        Part part = entry.getValue();
+        JsonNode property = properties.get(name);
+        if (property == null) {
+          violations.add(op.key + ": undeclared form field " + name);
+          continue;
+        }
+        boolean binary = property.path("format").asText().equals("binary");
+        if (binary != (part.fileName() != null && part.contentType() != null)) {
+          violations.add(op.key + ": form field " + name + (binary ? " is not a file part" : " is a file part"));
+        }
+        if (property.path("description").asText().startsWith("JSON-encoded")) {
+          ContractSpec.MAPPER.readTree(part.text());
+        }
+        form.put(name, part.text());
+      }
+    } catch (IllegalStateException | JsonProcessingException e) {
+      violations.add(op.key + ": unreadable form: " + e.getMessage());
+      return;
+    }
+    if (!form.has("file")) {
+      violations.add(op.key + ": no file field");
+    }
+    List<String> errors = ContractSpec.validate(op.requestPointer(), form);
+    if (!errors.isEmpty()) {
+      violations.add(op.key + ": form does not validate: " + errors);
     }
   }
 
@@ -455,6 +546,10 @@ public final class ContractMock {
       if (!hit.body.isEmpty()) {
         violations.add(op.key + ": sent a body to an operation that takes none");
       }
+      return;
+    }
+    if (op.isMultipart()) {
+      checkForm(op, hit);
       return;
     }
     if (hit.body.isEmpty()) {

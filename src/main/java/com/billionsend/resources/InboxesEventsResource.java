@@ -100,8 +100,8 @@ public final class InboxesEventsResource {
    * Stream one inbox's events.
    *
    * <p>BillionSend extension: the event stream of one inbox, as GET /inboxes/events, ending when
-   * the inbox is deleted or expires. An inbox-scoped key may stream its own inbox, without the
-   * events about held mail.
+   * the inbox is deleted or expires; it carries inbox.deleted and inbox.expired whatever types
+   * names. An inbox-scoped key may stream its own inbox, without the events about held mail.
    *
    * <p>Returns once the stream is open, or throws the error that refused it. Iterate the stream
    * inside try-with-resources; it reconnects with <code>Last-Event-ID</code> after a dropped

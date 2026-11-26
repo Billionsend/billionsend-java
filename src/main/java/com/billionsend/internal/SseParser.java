@@ -32,6 +32,8 @@ public final class SseParser {
   private String eventName = "";
   private final List<String> dataLines = new ArrayList<>();
   private boolean hasData;
+  /** An {@code id} read in a block that has not ended yet. */
+  private boolean hasId;
 
   /**
    * @param onRetry receives each valid {@code retry} field, in milliseconds
@@ -124,8 +126,14 @@ public final class SseParser {
     if (line.isEmpty()) {
       if (!hasData) {
         eventName = "";
-        return null;
+        if (!hasId) {
+          return null;
+        }
+        // A block with only an id, such as the position a new stream opens at.
+        hasId = false;
+        return new ServerSentEvent(lastId, null, null, null);
       }
+      hasId = false;
       String raw = String.join("\n", dataLines);
       ServerSentEvent event =
           new ServerSentEvent(lastId, eventName.isEmpty() ? "message" : eventName, parse(raw), raw);
@@ -154,6 +162,7 @@ public final class SseParser {
       case "id":
         if (value.indexOf('\u0000') == -1) {
           lastId = value;
+          hasId = true;
         }
         break;
       case "retry":

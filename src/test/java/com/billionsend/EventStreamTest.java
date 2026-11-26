@@ -108,6 +108,12 @@ class EventStreamTest extends MockTestBase {
     }
 
     @Test
+    void reportsABlockWithOnlyAnIdAsAPositionOnceTheBlockEnds() {
+      assertEquals(List.of(new ServerSentEvent("9", null, null, null)), parse("id: 9\n\n\n: x\n\n"));
+      assertEquals(List.of(), parse("id: 9\n"));
+    }
+
+    @Test
     void dropsAnEventTheStreamCutOffBeforeItsBlankLine() {
       List<ServerSentEvent> events = parse("data: complete\n\ndata: partial\n");
       assertEquals(List.of("complete"), events.stream().map(ServerSentEvent::raw).collect(Collectors.toList()));
@@ -116,6 +122,82 @@ class EventStreamTest extends MockTestBase {
 
   @Nested
   class Streams {
+    @Test
+    void resumesFromAnIdSentWithoutDataButNotFromABlockCutOff() {
+      mock.stream(
+          "GET /inboxes/events",
+          w -> {
+            w.write("id: 30\n\n");
+            w.write("id: 31\ndata: {\"cut\":true}\n");
+            w.end();
+          });
+      mock.stream(
+          "GET /inboxes/events",
+          w -> {
+            w.write("id: 31\ndata: {\"n\":31}\n\n");
+            w.end();
+          });
+      try (EventStream stream = client().inboxes().events().stream()) {
+        for (InboxStreamItem item : stream) {
+          assertEquals(31, item.data().get("n").asInt());
+          break;
+        }
+      }
+      assertEquals("30", mock.hitsFor("GET /inboxes/events").get(1).header("last-event-id"));
+    }
+
+    @Test
+    void dropsAndReconnectsAConnectionThatWentSilent() {
+      mock.stream("GET /inboxes/events", w -> {
+        w.write("id: 1\ndata: {\"n\":1}\n\n");
+        // Silent past the idle timeout: the mock's own keep-alive only starts after this.
+        Thread.sleep(1_500);
+        w.end();
+      });
+      mock.stream("GET /inboxes/events", w -> {
+        w.write("id: 2\ndata: {\"n\":2}\n\n");
+        w.end();
+      });
+      List<Integer> data = new ArrayList<>();
+      long start = System.nanoTime();
+      try (EventStream stream =
+          client()
+              .inboxes()
+              .events()
+              .stream(null, EventStreamOptions.builder().idleTimeout(Duration.ofMillis(200)).build())) {
+        for (InboxStreamItem item : stream) {
+          data.add(item.data().get("n").asInt());
+          if (data.size() == 2) {
+            break;
+          }
+        }
+      }
+      assertEquals(List.of(1, 2), data);
+      assertTrue(System.nanoTime() - start < TimeUnit.MILLISECONDS.toNanos(1_400), "dropped before the server ended it");
+      assertEquals("1", mock.hitsFor("GET /inboxes/events").get(1).header("last-event-id"));
+    }
+
+    @Test
+    void keepsAConnectionOpenWhileTheCallerIsSlow() throws Exception {
+      mock.stream("GET /inboxes/events", w -> {
+        w.write("id: 1\ndata: {}\n\n");
+        Thread.sleep(600);
+        w.write("id: 2\ndata: {}\n\n");
+        w.end();
+      });
+      List<String> ids = new ArrayList<>();
+      try (EventStream stream =
+          client()
+              .inboxes()
+              .events()
+              .stream(null, EventStreamOptions.builder().reconnect(false).idleTimeout(Duration.ZERO).build())) {
+        for (InboxStreamItem item : stream) {
+          ids.add(((InboxStreamEvent) item).id());
+        }
+      }
+      assertEquals(List.of("1", "2"), ids);
+    }
+
     @Test
     void streamsTheTeamsEventsAndClosesWhenTheLoopEnds() throws Exception {
       CountDownLatch closed =

@@ -171,10 +171,27 @@ class ClientTest extends MockTestBase {
     @Test
     void carriesRetryAfterOnARateLimitException() {
       mock.reply("POST /domains", 429, ContractMock.error(429, "rate_limit_exceeded", "Slow down"), Map.of("retry-after", "7"));
+      BillionSend client = builder().maxRetries(0).build();
       RateLimitException error =
-          assertThrows(RateLimitException.class, () -> client().domains().create(Map.of("name", "example.com")));
+          assertThrows(RateLimitException.class, () -> client.domains().create(Map.of("name", "example.com")));
       assertEquals(7.0, error.getRetryAfter());
       assertEquals("rate_limit_exceeded", error.getName());
+    }
+
+    @Test
+    void carriesRetryAfterOnAnApiException() {
+      mock.reply("POST /domains", 503, busy(), Map.of("retry-after", "9"));
+      ApiException error =
+          assertThrows(ApiException.class, () -> client().domains().create(Map.of("name", "example.com")));
+      assertEquals(9.0, error.getRetryAfter());
+    }
+
+    @Test
+    void answersANullNodeForASuccessWithNoBody() {
+      mock.replyText("DELETE /emails/{id}", 204, "", "application/json");
+      mock.replyText("GET /usage", 200, "", "application/json");
+      assertTrue(client().emails().delete(ID).isNull());
+      assertTrue(client().usage().get().isNull());
     }
 
     @Test
@@ -251,6 +268,18 @@ class ClientTest extends MockTestBase {
       ApiException error = assertThrows(ApiException.class, () -> client().emails().delete(ID));
       assertEquals(503, error.getStatusCode());
       assertEquals(3, mock.hitsFor("DELETE /emails/{id}").size());
+    }
+
+    @Test
+    void retries429ForARequestOfAnyMethodWaitingAsRetryAfterSays() {
+      Map<String, Object> slow = ContractMock.error(429, "rate_limit_exceeded", "Slow down");
+      mock.reply("POST /domains", 429, slow, Map.of("retry-after", "2"));
+      client().domains().create(Map.of("name", "example.com"));
+      assertEquals(2, mock.hitsFor("POST /domains").size());
+      mock.reply("PATCH /emails/{id}", 429, slow, Map.of("retry-after", "0"));
+      client().emails().update(ID, sampleBody("PATCH /emails/{id}"));
+      assertEquals(2, mock.hitsFor("PATCH /emails/{id}").size());
+      assertEquals(List.of(2000L, 0L), sleeps);
     }
 
     @Test

@@ -29,6 +29,11 @@ public final class UsageResource {
   /**
    * Get usage.
    *
+   * <p>What the team uses against what its plan allows: emails (the UTC day and the billing
+   * period), contacts, segments, broadcasts, domains and the API rate limit. BillionSend adds
+   * <code>plan</code>, <code>inboxes</code>, <code>webhook_endpoints</code>,
+   * <code>verification</code> and the period's overage fields. A limit nothing caps is null.
+   *
    * <p><code>GET /usage</code>
    *
    * @param options per-call options, or {@code null}

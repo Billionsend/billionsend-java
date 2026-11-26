@@ -18,6 +18,7 @@ import java.util.Map;
  */
 public final class WebhooksResource {
   private final Transport transport;
+  private final WebhooksEventsResource events;
 
   /**
    * Made by the client.
@@ -26,6 +27,16 @@ public final class WebhooksResource {
    */
   public WebhooksResource(Transport transport) {
     this.transport = transport;
+    this.events = new WebhooksEventsResource(transport);
+  }
+
+  /**
+   * <code>webhooks.events</code> operations.
+   *
+   * @return the resource
+   */
+  public WebhooksEventsResource events() {
+    return events;
   }
 
   /**
@@ -279,7 +290,7 @@ public final class WebhooksResource {
    * switch at any point without a gap. A second rotation inside the window replaces the previous
    * secret.
    *
-   * <p><code>POST /webhooks/{id}/rotate</code>
+   * <p><code>POST /webhooks/{id}/signing-secret/rotate</code>
    *
    * @param id the {@code id} path parameter
    * @param body the request body ({@code RotateWebhookSecretRequest}): a {@code Map}, a {@code
@@ -288,9 +299,9 @@ public final class WebhooksResource {
    * @return the answer ({@code RotateWebhookSecretResponse})
    * @throws BillionSendException when the call fails
    */
-  public JsonNode rotate(String id, Object body, RequestOptions options) {
+  public JsonNode rotateSigningSecret(String id, Object body, RequestOptions options) {
     return transport.execute(
-        Call.of("POST", "/webhooks/{id}/rotate")
+        Call.of("POST", "/webhooks/{id}/signing-secret/rotate")
             .path("id", id)
             .body(body),
         options);
@@ -299,39 +310,42 @@ public final class WebhooksResource {
   /**
    * Rotate signing secret.
    *
-   * <p>Same as {@link #rotate(String, Object, RequestOptions)} without the omitted arguments.
+   * <p>Same as {@link #rotateSigningSecret(String, Object, RequestOptions)} without the omitted
+   * arguments.
    *
    * @param id the {@code id} path parameter
    * @param body the request body ({@code RotateWebhookSecretRequest}): a {@code Map}, a {@code
    *     JsonNode} or any object the JSON mapper can write, or {@code null} for none
    * @return the answer
    */
-  public JsonNode rotate(String id, Object body) {
-    return rotate(id, body, (RequestOptions) null);
+  public JsonNode rotateSigningSecret(String id, Object body) {
+    return rotateSigningSecret(id, body, (RequestOptions) null);
   }
 
   /**
    * Rotate signing secret.
    *
-   * <p>Same as {@link #rotate(String, Object, RequestOptions)} without the omitted arguments.
+   * <p>Same as {@link #rotateSigningSecret(String, Object, RequestOptions)} without the omitted
+   * arguments.
    *
    * @param id the {@code id} path parameter
    * @param options per-call options, or {@code null}
    * @return the answer
    */
-  public JsonNode rotate(String id, RequestOptions options) {
-    return rotate(id, (Object) null, options);
+  public JsonNode rotateSigningSecret(String id, RequestOptions options) {
+    return rotateSigningSecret(id, (Object) null, options);
   }
 
   /**
    * Rotate signing secret.
    *
-   * <p>Same as {@link #rotate(String, Object, RequestOptions)} without the omitted arguments.
+   * <p>Same as {@link #rotateSigningSecret(String, Object, RequestOptions)} without the omitted
+   * arguments.
    *
    * @param id the {@code id} path parameter
    * @return the answer
    */
-  public JsonNode rotate(String id) {
-    return rotate(id, (Object) null, (RequestOptions) null);
+  public JsonNode rotateSigningSecret(String id) {
+    return rotateSigningSecret(id, (Object) null, (RequestOptions) null);
   }
 }

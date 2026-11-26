@@ -17,6 +17,7 @@ import com.billionsend.ValidationException;
 import com.fasterxml.jackson.core.JacksonException;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.node.NullNode;
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.URI;
@@ -151,6 +152,9 @@ public final class Transport {
       boolean stream,
       boolean reconnect) {
     RequestOptions options = requestOptions == null ? RequestOptions.none() : requestOptions;
+    if (Thread.currentThread().isInterrupted()) {
+      throw new BillionSendException("Request was interrupted");
+    }
     if (call.auth && apiKey == null) {
       throw new AuthenticationException(
           "No API key: pass one to BillionSend.builder().apiKey(...) or set BILLIONSEND_API_KEY",
@@ -178,6 +182,10 @@ public final class Transport {
         throw new IllegalArgumentException("The request body cannot be written as JSON", e);
       }
       h.put("content-type", "application/json");
+    } else if (call.form != null) {
+      Multipart multipart = Multipart.of(call.form);
+      body = multipart.body;
+      h.put("content-type", multipart.contentType);
     }
     if (options.idempotencyKey() != null) {
       h.put("idempotency-key", options.idempotencyKey());
@@ -190,6 +198,8 @@ public final class Transport {
       h.remove("authorization");
     }
 
+    h.forEach(Transport::checkHeaderValue);
+
     HttpRequest.Builder builder =
         HttpRequest.newBuilder(uri)
             .method(
@@ -201,7 +211,9 @@ public final class Transport {
     HttpRequest request = builder.build();
 
     boolean keyed = h.containsKey("idempotency-key");
-    boolean retryable = Retry.IDEMPOTENT_METHODS.contains(call.method) || keyed;
+    // An upload is not repeated blindly, whatever its method; a key makes any request safe.
+    boolean repeatable =
+        keyed || (call.form == null && Retry.IDEMPOTENT_METHODS.contains(call.method));
     int retries = options.maxRetries() != null ? options.maxRetries() : maxRetries;
     Duration wait = options.timeout() != null ? options.timeout() : timeout;
 
@@ -213,7 +225,9 @@ public final class Transport {
         failure = f;
       }
       BillionSendException error = failure.error;
-      if (!retryable || attempt >= retries || !Retry.retryable(error, keyed)) {
+      // A 429 is answered before anything is written, so any request may be sent again.
+      boolean safe = repeatable || error instanceof RateLimitException;
+      if (!safe || attempt >= retries || !Retry.retryable(error, keyed)) {
         throw reconnect ? new StreamOpenFailure(error, failure.retryAfter) : error;
       }
       Long delay = Retry.delayMillis(attempt, failure.retryAfter);
@@ -283,6 +297,10 @@ public final class Transport {
     String requestId = response.headers().firstValue("x-request-id").orElse(null);
     String text = new String(response.body(), StandardCharsets.UTF_8);
     if (status >= 200 && status < 300) {
+      if (text.isBlank()) {
+        // A success with nothing to say (a 204): the call worked.
+        return NullNode.getInstance();
+      }
       try {
         JsonNode node = Json.MAPPER.readTree(text);
         if (node == null || node.isMissingNode()) {
@@ -371,6 +389,7 @@ public final class Transport {
               : "Unexpected " + status + " response: " + detail;
     }
     String requestId = lower.get("x-request-id");
+    Double retryAfter = Retry.parseRetryAfter(lower.get("retry-after"), System.currentTimeMillis());
     switch (status) {
       case 400:
       case 422:
@@ -384,20 +403,26 @@ public final class Transport {
       case 409:
         return new ConflictException(message, name, status, requestId);
       case 429:
-        return new RateLimitException(
-            message,
-            name,
-            status,
-            requestId,
-            Retry.parseRetryAfter(lower.get("retry-after"), System.currentTimeMillis()));
+        return new RateLimitException(message, name, status, requestId, retryAfter);
       default:
         return status >= 500
-            ? new ApiException(message, name, status, requestId)
+            ? new ApiException(message, name, status, requestId, retryAfter)
             : new BillionSendException(message, name, status, requestId);
     }
   }
 
-  /** Fills {@code {name}} placeholders, or explains which parameter is missing or empty. */
+  /** Refuses a value HTTP cannot carry, naming the header and never its value (it may be a key). */
+  private static void checkHeaderValue(String name, String value) {
+    if (!value.chars().allMatch(c -> c == '\t' || (c >= 0x20 && c < 0x7f))) {
+      throw new BillionSendException(
+          "The value of the " + name + " header has a non-ASCII or control character",
+          "invalid_header",
+          null,
+          null);
+    }
+  }
+
+  /** Fills {@code {name}} placeholders, or explains which parameter cannot be used. */
   private static String fillPath(Call call) {
     Matcher matcher = PLACEHOLDER.matcher(call.template);
     StringBuilder out = new StringBuilder();
@@ -406,6 +431,10 @@ public final class Transport {
       String value = call.pathParams.get(name);
       if (value == null || value.isEmpty()) {
         throw new BillionSendException("Missing path parameter \"" + name + "\"");
+      }
+      // A URL folds these away: the request would reach another route.
+      if (value.equals(".") || value.equals("..")) {
+        throw new BillionSendException("Path parameter \"" + name + "\" cannot be \"" + value + "\"");
       }
       matcher.appendReplacement(out, Matcher.quoteReplacement(encodePathSegment(value)));
     }
@@ -437,7 +466,7 @@ public final class Transport {
   }
 
   /**
-   * The query string: {@code null} values dropped, lists (a {@code Collection} or an array) sent
+   * The query string: {@code null} values and empty lists dropped, lists (a {@code Collection} or an array) sent
    * comma-separated in one key, as the API declares its list parameters (form, explode false).
    *
    * @param query the parameters
@@ -452,6 +481,11 @@ public final class Transport {
         continue;
       }
       String text;
+      // An empty list is no filter: "key=" would be refused as a value.
+      if ((value instanceof Collection<?> && ((Collection<?>) value).isEmpty())
+          || (value instanceof Object[] && ((Object[]) value).length == 0)) {
+        continue;
+      }
       if (value instanceof Collection<?>) {
         StringJoiner items = new StringJoiner(",");
         for (Object item : (Collection<?>) value) {

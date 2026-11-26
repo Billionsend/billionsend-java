@@ -119,6 +119,7 @@ class Operation:
     query: list[QueryParam] = field(default_factory=list)
     body: str | None = None  # None, "required" or "optional"
     body_schema: str = ""
+    form_fields: list[str] = field(default_factory=list)  # set for a multipart/form-data body
     responses: list[str] = field(default_factory=list)
     idempotent: bool = False
     batch_validation: bool = False
@@ -193,10 +194,18 @@ def build_operations(spec: dict[str, Any]) -> list[Operation]:
             body = op.get("requestBody")
             if body:
                 content = body.get("content", {})
-                if list(content) != ["application/json"]:
-                    raise SystemExit(f"{method.upper()} {path}: only JSON request bodies are supported")
+                if list(content) not in (["application/json"], ["multipart/form-data"]):
+                    raise SystemExit(f"{method.upper()} {path}: unsupported request body {list(content)}")
+                kind = list(content)[0]
                 o.body = "optional" if body.get("required") is False else "required"
-                o.body_schema = schema_name(content["application/json"].get("schema", {}))
+                o.body_schema = schema_name(content[kind].get("schema", {}))
+                if kind == "multipart/form-data":
+                    if o.body != "required" or o.query:
+                        raise SystemExit(f"{method.upper()} {path}: a form must be required, without a query")
+                    form = resolve(spec, content[kind]["schema"])
+                    for name, prop in form["properties"].items():
+                        kind_note = " (a {@code FileUpload})" if prop.get("format") == "binary" else ""
+                        o.form_fields.append("{@code " + name + "}" + kind_note)
 
             success = sorted((c, r) for c, r in op["responses"].items() if c.startswith("2"))
             if any("text/event-stream" in r.get("content", {}) for _, r in success):
@@ -234,7 +243,9 @@ class Piece:
 
 def pieces_of(op: Operation, *, options_type: str = "RequestOptions", body: bool = True) -> list[Piece]:
     pieces = [Piece("path", "String", java, False) for _, java in op.path_params]
-    if op.body and body:
+    if op.form_fields and body:
+        pieces.append(Piece("form", "Map<String, ?>", "form", False))
+    elif op.body and body:
         pieces.append(Piece("body", "Object", "body", op.body == "optional"))
     if op.query:
         pieces.append(Piece("query", "Map<String, ?>", "query", not any(q.required for q in op.query)))
@@ -294,6 +305,12 @@ def param_tags(op: Operation, pieces: list[Piece], options_doc: str) -> list[str
                 f"@param body the request body{schema}: a {{@code Map}}, a {{@code JsonNode}} or any"
                 " object the JSON mapper can write" + (", or {@code null} for none" if p.optional else "")
             )
+        elif p.kind == "form":
+            tags.append(
+                f"@param form the {{@code multipart/form-data}} fields ({{@code {op.body_schema}}}),"
+                f" {{@code null}} values left out: {', '.join(op.form_fields)}; a map or list value is"
+                " sent as JSON"
+            )
         elif p.kind == "query":
             tags.append(f"@param query {query_doc(op)}")
         else:
@@ -346,7 +363,9 @@ def render_operation(op: Operation, children: set[str]) -> list[str]:
             call = f'Call.of("{op.method}", "{op.path}")'
             chain = [call]
             chain += [f'.path("{wire}", {java})' for wire, java in op.path_params]
-            if op.body:
+            if op.form_fields:
+                chain.append(".form(form)")
+            elif op.body:
                 chain.append(".body(body)")
             if op.query:
                 chain.append(".query(query)")
@@ -463,7 +482,7 @@ def render_resource(group: tuple[str, ...], ops: list[Operation], children: list
         imports += ["com.billionsend.EventStream", "com.billionsend.EventStreamOptions"]
     imports += ["com.billionsend.RequestOptions", "com.billionsend.internal.Call", "com.billionsend.internal.Transport"]
     imports.append("com.fasterxml.jackson.databind.JsonNode")
-    if any(op.query for op in ops):
+    if any(op.query or op.form_fields for op in ops):
         imports.append("java.util.Map")
     if uses_set:
         imports.append("java.util.Set")

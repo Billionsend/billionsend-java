@@ -162,30 +162,4 @@ public final class UnsubscribesResource {
   public JsonNode create(Object body) {
     return create(body, (RequestOptions) null);
   }
-
-  /**
-   * Delete an unsubscribe.
-   *
-   * <p><code>DELETE /unsubscribes/{id}</code>
-   *
-   * @param id the {@code id} path parameter
-   * @param options per-call options, or {@code null}
-   * @return the answer ({@code RemoveUnsubscribeResponse})
-   * @throws BillionSendException when the call fails
-   */
-  public JsonNode delete(String id, RequestOptions options) {
-    return transport.execute(Call.of("DELETE", "/unsubscribes/{id}").path("id", id), options);
-  }
-
-  /**
-   * Delete an unsubscribe.
-   *
-   * <p>Same as {@link #delete(String, RequestOptions)} without the omitted arguments.
-   *
-   * @param id the {@code id} path parameter
-   * @return the answer
-   */
-  public JsonNode delete(String id) {
-    return delete(id, (RequestOptions) null);
-  }
 }

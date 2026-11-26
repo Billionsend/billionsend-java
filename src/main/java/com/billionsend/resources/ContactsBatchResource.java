@@ -61,7 +61,7 @@ public final class ContactsBatchResource {
   }
 
   /**
-   * Delete in bulk.
+   * Delete contacts in bulk.
    *
    * <p>Deletes up to 1000 contacts by id or by email address in one request and lists the rows
    * actually deleted; unknown ids or addresses are skipped. Emails stay in the log; <code>erase:
@@ -81,7 +81,7 @@ public final class ContactsBatchResource {
   }
 
   /**
-   * Delete in bulk.
+   * Delete contacts in bulk.
    *
    * <p>Same as {@link #remove(Object, RequestOptions)} without the omitted arguments.
    *
@@ -94,7 +94,7 @@ public final class ContactsBatchResource {
   }
 
   /**
-   * Create in bulk.
+   * Create contacts in bulk.
    *
    * <p>Creates up to 1000 contacts in one request. Each item is a CreateContactRequest.
    * <code>on_conflict</code> decides what happens to an email that already belongs to a contact —
@@ -126,7 +126,7 @@ public final class ContactsBatchResource {
   }
 
   /**
-   * Create in bulk.
+   * Create contacts in bulk.
    *
    * <p>Same as {@link #create(Object, Map, RequestOptions)} without the omitted arguments.
    *
@@ -140,7 +140,7 @@ public final class ContactsBatchResource {
   }
 
   /**
-   * Create in bulk.
+   * Create contacts in bulk.
    *
    * <p>Same as {@link #create(Object, Map, RequestOptions)} without the omitted arguments.
    *
@@ -154,7 +154,7 @@ public final class ContactsBatchResource {
   }
 
   /**
-   * Create in bulk.
+   * Create contacts in bulk.
    *
    * <p>Same as {@link #create(Object, Map, RequestOptions)} without the omitted arguments.
    *

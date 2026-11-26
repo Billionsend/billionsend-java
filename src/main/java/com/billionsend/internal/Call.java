@@ -12,6 +12,7 @@ public final class Call {
   final Map<String, String> headers = new LinkedHashMap<>();
   Map<String, ?> query = Collections.emptyMap();
   Object body;
+  Map<String, ?> form;
   boolean idempotent;
   boolean batchValidation;
   boolean auth = true;
@@ -63,6 +64,17 @@ public final class Call {
    */
   public Call body(Object body) {
     this.body = body;
+    return this;
+  }
+
+  /**
+   * The {@code multipart/form-data} request body.
+   *
+   * @param form the fields; a file is a {@link com.billionsend.FileUpload}
+   * @return this call
+   */
+  public Call form(Map<String, ?> form) {
+    this.form = form;
     return this;
   }
 

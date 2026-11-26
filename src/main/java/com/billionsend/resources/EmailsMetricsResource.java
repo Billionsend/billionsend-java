@@ -30,6 +30,9 @@ public final class EmailsMetricsResource {
   /**
    * Get email metrics.
    *
+   * <p>Delivery statistics for a date range, by period, domain, email or broadcast: counts and
+   * rates for sent, delivered, bounced, complained, opened and clicked. Needs a full access key.
+   *
    * <p>The operation <code>emails.metrics</code>, which is also the group of the other methods of
    * this resource.
    *
@@ -86,6 +89,9 @@ public final class EmailsMetricsResource {
   /**
    * Get clicks by link.
    *
+   * <p>Clicks in a date range by the link that was clicked, with people and machines counted apart.
+   * Needs a full access key.
+   *
    * <p><code>GET /emails/metrics/links</code>
    *
    * @param query the query parameters, {@code null} values left out: {@code start_date}, {@code
@@ -137,6 +143,9 @@ public final class EmailsMetricsResource {
   /**
    * Get opens and clicks by country.
    *
+   * <p>Opens and clicks in a date range by the reader's country, with people and machines counted
+   * apart. Needs a full access key.
+   *
    * <p><code>GET /emails/metrics/countries</code>
    *
    * @param query the query parameters, {@code null} values left out: {@code start_date}, {@code
@@ -187,6 +196,8 @@ public final class EmailsMetricsResource {
 
   /**
    * Get opens by mail client.
+   *
+   * <p>Opens in a date range by the mail client that fetched the images. Needs a full access key.
    *
    * <p><code>GET /emails/metrics/clients</code>
    *

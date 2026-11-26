@@ -29,7 +29,9 @@ public final class InboxesAgentResource {
   /**
    * Get agent settings.
    *
-   * <p>Hosted-agent settings. BillionSend runs no agent of its own, so an inbox never has one.
+   * <p>The instructions, tone and allowed actions saved for this inbox's agent; empty until a first
+   * update. BillionSend stores these settings and runs no agent of its own: your own agent reads
+   * them (an inbox-scoped key can read its inbox's) and acts on the inbox through the API or MCP.
    *
    * <p><code>GET /inboxes/{inbox_id}/agent</code>
    *
@@ -55,5 +57,45 @@ public final class InboxesAgentResource {
    */
   public JsonNode get(String inboxId) {
     return get(inboxId, (RequestOptions) null);
+  }
+
+  /**
+   * Update agent settings.
+   *
+   * <p>Saves the instructions, tone and allowed actions of this inbox's agent. Send at least one
+   * field; a field left out keeps its value, <code>null</code> clears instructions or tone, and
+   * <code>actions</code> replaces the list. BillionSend stores these settings and runs no agent of
+   * its own: your own agent reads them (an inbox-scoped key can read its inbox's) and acts on the
+   * inbox through the API or MCP. Needs a developer role; an inbox-scoped key cannot change them.
+   *
+   * <p><code>PATCH /inboxes/{inbox_id}/agent</code>
+   *
+   * @param inboxId the {@code inbox_id} path parameter
+   * @param body the request body ({@code UpdateInboxAgentRequest}): a {@code Map}, a {@code
+   *     JsonNode} or any object the JSON mapper can write
+   * @param options per-call options, or {@code null}
+   * @return the answer ({@code UpdateInboxAgentResponse})
+   * @throws BillionSendException when the call fails
+   */
+  public JsonNode update(String inboxId, Object body, RequestOptions options) {
+    return transport.execute(
+        Call.of("PATCH", "/inboxes/{inbox_id}/agent")
+            .path("inbox_id", inboxId)
+            .body(body),
+        options);
+  }
+
+  /**
+   * Update agent settings.
+   *
+   * <p>Same as {@link #update(String, Object, RequestOptions)} without the omitted arguments.
+   *
+   * @param inboxId the {@code inbox_id} path parameter
+   * @param body the request body ({@code UpdateInboxAgentRequest}): a {@code Map}, a {@code
+   *     JsonNode} or any object the JSON mapper can write
+   * @return the answer
+   */
+  public JsonNode update(String inboxId, Object body) {
+    return update(inboxId, body, (RequestOptions) null);
   }
 }

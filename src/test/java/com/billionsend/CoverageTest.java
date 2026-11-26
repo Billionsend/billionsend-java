@@ -9,6 +9,7 @@ import com.billionsend.contract.ContractSpec;
 import com.fasterxml.jackson.databind.JsonNode;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -38,6 +39,9 @@ class CoverageTest extends MockTestBase {
           "to", List.of("person@example.com"),
           "subject", "Hi",
           "html", "<p>Hi</p>");
+
+  static final Map<String, Object> LOGO =
+      Map.of("file", FileUpload.of(new byte[] {(byte) 0x89, 'P', 'N', 'G', '\r', '\n', 0x1a, '\n', 0, (byte) 0xff}));
 
   static final Map<String, Function<BillionSend, Object>> CALLS = calls();
   static final Map<Boolean, Set<String>> REACHED = Map.of(true, new TreeSet<>(), false, new TreeSet<>());
@@ -116,7 +120,7 @@ class CoverageTest extends MockTestBase {
     calls.put("GET /webhooks/{id}", bs -> bs.webhooks().get(ID));
     calls.put("PATCH /webhooks/{id}", bs -> bs.webhooks().update(ID, sampleBody("PATCH /webhooks/{id}")));
     calls.put("DELETE /webhooks/{id}", bs -> bs.webhooks().delete(ID));
-    calls.put("POST /webhooks/{id}/rotate", bs -> bs.webhooks().rotate(ID, sampleBody("POST /webhooks/{id}/rotate")));
+    calls.put("POST /webhooks/{id}/signing-secret/rotate", bs -> bs.webhooks().rotateSigningSecret(ID, sampleBody("POST /webhooks/{id}/signing-secret/rotate")));
     calls.put("POST /suppressions/batch/add", bs -> bs.suppressions().batch().add(sampleBody("POST /suppressions/batch/add")));
     calls.put("POST /suppressions/batch/remove", bs -> bs.suppressions().batch().remove(sampleBody("POST /suppressions/batch/remove")));
     calls.put("POST /suppressions", bs -> bs.suppressions().create(sampleBody("POST /suppressions")));
@@ -125,7 +129,6 @@ class CoverageTest extends MockTestBase {
     calls.put("DELETE /suppressions/{id}", bs -> bs.suppressions().delete(ID));
     calls.put("GET /unsubscribes", bs -> bs.unsubscribes().list());
     calls.put("POST /unsubscribes", bs -> bs.unsubscribes().create(sampleBody("POST /unsubscribes")));
-    calls.put("DELETE /unsubscribes/{id}", bs -> bs.unsubscribes().delete(ID));
     calls.put("POST /templates", bs -> bs.templates().create(sampleBody("POST /templates")));
     calls.put("GET /templates", bs -> bs.templates().list());
     calls.put("GET /templates/{id}", bs -> bs.templates().get(ID));
@@ -216,6 +219,63 @@ class CoverageTest extends MockTestBase {
     calls.put("GET /emails/receiving/{email_id}/attachments/{id}/text", bs -> bs.emails().receiving().attachments().text(ID, ID2));
     calls.put("GET /emails/{id}/insights", bs -> bs.emails().insights(ID));
     calls.put("GET /deliverability", bs -> bs.deliverability().get());
+    calls.put("PATCH /api-keys/{id}", bs -> bs.apiKeys().update(ID, sampleBody("PATCH /api-keys/{id}")));
+    calls.put("POST /automations", bs -> bs.automations().create(sampleBody("POST /automations")));
+    calls.put("GET /automations", bs -> bs.automations().list(Map.of("status", "enabled")));
+    calls.put("POST /automations/validate", bs -> bs.automations().validate(sampleBody("POST /automations/validate")));
+    calls.put("GET /automations/{id}", bs -> bs.automations().get(ID));
+    calls.put("PATCH /automations/{id}", bs -> bs.automations().update(ID, sampleBody("PATCH /automations/{id}")));
+    calls.put("DELETE /automations/{id}", bs -> bs.automations().remove(ID));
+    calls.put("POST /automations/{id}/duplicate", bs -> bs.automations().duplicate(ID));
+    calls.put("POST /automations/{id}/simulate", bs -> bs.automations().simulate(ID, sampleBody("POST /automations/{id}/simulate")));
+    calls.put("POST /automations/{id}/stop", bs -> bs.automations().stop(ID));
+    calls.put("GET /automations/{id}/metrics", bs -> bs.automations().metrics(ID, Map.of("start_date", "2026-11-01")));
+    calls.put("GET /automations/{id}/runs", bs -> bs.automations().runs().list(ID, Map.of("limit", 5)));
+    calls.put("GET /automations/{id}/runs/{run_id}", bs -> bs.automations().runs().get(ID, ID2));
+    calls.put("POST /automations/{id}/runs/{run_id}/cancel", bs -> bs.automations().runs().cancel(ID, ID2));
+    calls.put("POST /events", bs -> bs.events().create(sampleBody("POST /events")));
+    calls.put("GET /events", bs -> bs.events().list());
+    calls.put("GET /events/{id_or_name}", bs -> bs.events().get("user.signed_up"));
+    calls.put("PATCH /events/{id_or_name}", bs -> bs.events().update(ID, sampleBody("PATCH /events/{id_or_name}")));
+    calls.put("DELETE /events/{id_or_name}", bs -> bs.events().remove(ID));
+    calls.put("POST /events/send", bs -> bs.events().send(sampleBody("POST /events/send")));
+    calls.put("GET /logs", bs -> bs.logs().list());
+    calls.put("GET /logs/{id}", bs -> bs.logs().get(ID));
+    calls.put("GET /brand", bs -> bs.brand().get());
+    calls.put("PATCH /brand", bs -> bs.brand().update(sampleBody("PATCH /brand")));
+    calls.put("PUT /brand/logo", bs -> bs.brand().logo().upload(LOGO));
+    calls.put("DELETE /brand/logo", bs -> bs.brand().logo().delete());
+    calls.put("GET /oauth/grants", bs -> bs.oauthGrants().list());
+    calls.put("DELETE /oauth/grants/{id}", bs -> bs.oauthGrants().revoke(ID));
+    calls.put("POST /contacts/imports", bs ->
+            bs.contacts()
+                .imports()
+                .create(
+                    Map.of(
+                        "file", FileUpload.of("contacts.csv", "Email\nana@example.com\n".getBytes(StandardCharsets.UTF_8)),
+                        "column_map", Map.of("email", "Email"),
+                        "on_conflict", "skip",
+                        "segments", List.of(Map.of("id", ID)),
+                        "topics", List.of(Map.of("id", ID2, "subscription", "opt_in")))));
+    calls.put("GET /contacts/imports", bs -> bs.contacts().imports().list(Map.of("limit", 5)));
+    calls.put("GET /contacts/imports/{id}", bs -> bs.contacts().imports().get(ID));
+    calls.put("GET /contacts/{id}/segments", bs -> bs.contacts().segments().list(ID));
+    calls.put("POST /domains/claim", bs -> bs.domains().claims().create(sampleBody("POST /domains/claim")));
+    calls.put("GET /domains/{id}/claim", bs -> bs.domains().claims().get(ID));
+    calls.put("POST /domains/{id}/claim/verify", bs -> bs.domains().claims().verify(ID));
+    calls.put("PUT /domains/{id}/unsubscribe-page/logo", bs -> bs.domains().unsubscribePage().logo().upload(ID, LOGO));
+    calls.put("DELETE /domains/{id}/unsubscribe-page/logo", bs -> bs.domains().unsubscribePage().logo().delete(ID));
+    calls.put("POST /emails/{id}/share", bs -> bs.emails().share(ID, sampleBody("POST /emails/{id}/share")));
+    calls.put("DELETE /emails/{id}/share", bs -> bs.emails().unshare(ID));
+    calls.put("GET /emails/{email_id}/attachments", bs -> bs.emails().attachments().list(ID));
+    calls.put("GET /emails/{email_id}/attachments/{id}", bs -> bs.emails().attachments().get(ID, ID2));
+    calls.put("GET /broadcasts/{id}/recipients", bs -> bs.broadcasts().recipients(ID, Map.of("type", "bounced", "bounce_type", "permanent")));
+    calls.put("GET /broadcasts/{id}/clicked-links", bs -> bs.broadcasts().clickedLinks(ID));
+    calls.put("GET /webhooks/{id}/events", bs -> bs.webhooks().events().list(ID));
+    calls.put("GET /webhooks/{id}/events/{event_id}", bs -> bs.webhooks().events().get(ID, ID2));
+    calls.put("POST /webhooks/{id}/events/{event_id}/replay", bs -> bs.webhooks().events().replay(ID, ID2));
+    calls.put("GET /webhooks/{id}/events/{event_id}/attempts", bs -> bs.webhooks().events().attempts().list(ID, ID2));
+    calls.put("PATCH /inboxes/{inbox_id}/agent", bs -> bs.inboxes().agent().update(INBOX, sampleBody("PATCH /inboxes/{inbox_id}/agent")));
     return calls;
   }
 
@@ -223,7 +283,7 @@ class CoverageTest extends MockTestBase {
   void hasExactlyOneCallPerOperationInTheSnapshot() {
     Set<String> table = new TreeSet<>(CALLS.keySet());
     Set<String> spec = new TreeSet<>(ContractSpec.OPERATIONS.keySet());
-    assertEquals(139, spec.size(), "operations in the snapshot");
+    assertEquals(186, spec.size(), "operations in the snapshot");
     assertEquals(
         List.of(),
         spec.stream().filter(k -> !table.contains(k)).collect(Collectors.toList()),
@@ -305,7 +365,7 @@ class CoverageTest extends MockTestBase {
         missing.add(op.operationId());
       }
     }
-    assertEquals(21, lists.size(), "cursor lists in the snapshot");
+    assertEquals(33, lists.size(), "cursor lists in the snapshot");
     assertEquals(List.of(), missing, "cursor lists without a listAll / searchAll");
   }
 

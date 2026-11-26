@@ -29,6 +29,9 @@ public final class DeliverabilityResource {
   /**
    * Get deliverability.
    *
+   * <p>The account deliverability score over the last 30 days, its content and outcome parts, your
+   * hard bounce and complaint rates, and your standing. BillionSend extension.
+   *
    * <p><code>GET /deliverability</code>
    *
    * @param options per-call options, or {@code null}

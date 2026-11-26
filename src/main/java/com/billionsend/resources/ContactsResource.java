@@ -19,6 +19,7 @@ import java.util.Map;
 public final class ContactsResource {
   private final Transport transport;
   private final ContactsBatchResource batch;
+  private final ContactsImportsResource imports;
   private final ContactsSegmentsResource segments;
   private final ContactsTopicsResource topics;
 
@@ -30,6 +31,7 @@ public final class ContactsResource {
   public ContactsResource(Transport transport) {
     this.transport = transport;
     this.batch = new ContactsBatchResource(transport);
+    this.imports = new ContactsImportsResource(transport);
     this.segments = new ContactsSegmentsResource(transport);
     this.topics = new ContactsTopicsResource(transport);
   }
@@ -41,6 +43,15 @@ public final class ContactsResource {
    */
   public ContactsBatchResource batch() {
     return batch;
+  }
+
+  /**
+   * <code>contacts.imports</code> operations.
+   *
+   * @return the resource
+   */
+  public ContactsImportsResource imports() {
+    return imports;
   }
 
   /**

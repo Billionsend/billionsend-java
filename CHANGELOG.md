@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.2.0 (2026-11-26)
+
+The OpenAPI snapshot follows the published document (186 operations; it was the one of 17 November 2026, with 139), and every operation has a method.
+
+- New operations: `automations()` (`create`, `list`, `get`, `update`, `remove`, `validate`, `duplicate`, `simulate`, `stop`, `metrics`; `runs()` `list`, `get`, `cancel`), custom events (`events()` `create`, `list`, `get`, `update`, `remove`, `send`), `contacts().imports()` (`create` as a multipart CSV upload, `list`, `get`), `contacts().segments().list`, `domains().claims()` (`create`, `get`, `verify`), `domains().unsubscribePage().logo()` (`upload`, `delete`), `brand()` (`get`, `update`; `logo()` `upload`, `delete`), `emails().share` and `unshare`, `emails().attachments()` (`list`, `get`), `broadcasts().recipients` and `clickedLinks`, `logs()` (`list`, `get`), `oauthGrants()` (`list`, `revoke`), `webhooks().events()` (`list`, `get`, `replay`; `attempts().list`), `webhooks().rotateSigningSecret`, `apiKeys().update` and `inboxes().agent().update`. Every cursor list has its iterator.
+- Removed: `unsubscribes().delete` (a recipient's opt-out cannot be deleted through the API) and `webhooks().rotate` (replaced by `webhooks().rotateSigningSecret`).
+- Changed answers and bodies of the API: `usage().get()` answers an entry per resource (`emails`, `contacts`, `segments`, ...) instead of `limits`, `period` and `today`; suppressions can block a whole domain (`domain` / `domains` on `create` and `batch().add`, `kind` on `list`; entries carry `kind`, `domain`, `removable` and `note`, and `email` is `null` on a domain entry); `domains().get` answers `sending_limits`, and a domain's `unsubscribe_page` has `support_url`, `powered_by` and `powered_by_effective`; broadcasts take `dormant_check` and `include_dormant`; `deliverability().get()` answers each sending domain's standing in `domains`; a restricted key is refused with 403 `restricted_api_key`.
+- Uploads: `multipart/form-data` operations take a `Map` of fields with the file as a `FileUpload` (from a path or bytes); map and list fields are sent as JSON. An upload is not repeated after a 5xx, a timeout or a dropped connection, whatever its method.
+- A 429 is retried for every request, a `POST` or `PATCH` without an `Idempotency-Key` included, waiting as `retry-after` asks (over a minute: thrown at once).
+- `ApiException` has `getRetryAfter()`, like `RateLimitException`.
+- A success with no body (a 204, an empty 200) answers a `NullNode` instead of throwing `application_error`.
+- An empty list in a query parameter is left out instead of sent as `key=`.
+- A path parameter of `.` or `..` is refused before any request, like an empty one.
+- A header value that is not printable ASCII throws a `BillionSendException` named `invalid_header`, naming the header and never the value, before any request.
+- An API key is read without the whitespace around it, a blank one counts as none, and one with a control character inside is refused with an `IllegalArgumentException`.
+- A call on an interrupted thread sends no request.
+- Event streams: an open connection that delivers nothing for `idleTimeout` (default 45 seconds) is dropped and reconnected; the position follows an id sent without data, so a connection that ends before its first event resumes from the server's starting position.
+- `WebhookVerifier.verify` accepts a secret and header values with surrounding whitespace, and signatures separated by any whitespace.
+
 ## 0.1.2 (2026-11-17)
 
 - An event stream's reconnect that the API refuses with a `Retry-After` (a 429 or a 5xx) waits that long before the next attempt, and one longer than a minute is thrown at once. When the reconnects run out, the last refusal is thrown as itself (`RateLimitException`, `ApiException`, ...); `ApiConnectionException` ("gave up after N reconnects") is left for a stream that could not reach the API at all.

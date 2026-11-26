@@ -164,6 +164,40 @@ public final class ApiKeysResource {
   }
 
   /**
+   * Update an API key.
+   *
+   * <p>Renames the key. Its permission, domain and inbox scope never change: mint a new key for
+   * another scope. A key held to one domain updates only keys held to that same domain; any other
+   * key is not found.
+   *
+   * <p><code>PATCH /api-keys/{id}</code>
+   *
+   * @param id the {@code id} path parameter
+   * @param body the request body ({@code UpdateApiKeyRequest}): a {@code Map}, a {@code JsonNode}
+   *     or any object the JSON mapper can write
+   * @param options per-call options, or {@code null}
+   * @return the answer ({@code UpdateApiKeyResponse})
+   * @throws BillionSendException when the call fails
+   */
+  public JsonNode update(String id, Object body, RequestOptions options) {
+    return transport.execute(Call.of("PATCH", "/api-keys/{id}").path("id", id).body(body), options);
+  }
+
+  /**
+   * Update an API key.
+   *
+   * <p>Same as {@link #update(String, Object, RequestOptions)} without the omitted arguments.
+   *
+   * @param id the {@code id} path parameter
+   * @param body the request body ({@code UpdateApiKeyRequest}): a {@code Map}, a {@code JsonNode}
+   *     or any object the JSON mapper can write
+   * @return the answer
+   */
+  public JsonNode update(String id, Object body) {
+    return update(id, body, (RequestOptions) null);
+  }
+
+  /**
    * Delete an API key.
    *
    * <p>A key held to one domain deletes only keys held to that same domain; any other key is not

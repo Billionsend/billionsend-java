@@ -27,7 +27,7 @@ public final class SuppressionsBatchResource {
   }
 
   /**
-   * Add in bulk.
+   * Add suppressions in bulk.
    *
    * <p><code>POST /suppressions/batch/add</code>
    *
@@ -42,7 +42,7 @@ public final class SuppressionsBatchResource {
   }
 
   /**
-   * Add in bulk.
+   * Add suppressions in bulk.
    *
    * <p>Same as {@link #add(Object, RequestOptions)} without the omitted arguments.
    *
@@ -55,7 +55,7 @@ public final class SuppressionsBatchResource {
   }
 
   /**
-   * Remove in bulk.
+   * Remove suppressions in bulk.
    *
    * <p><code>POST /suppressions/batch/remove</code>
    *
@@ -70,7 +70,7 @@ public final class SuppressionsBatchResource {
   }
 
   /**
-   * Remove in bulk.
+   * Remove suppressions in bulk.
    *
    * <p>Same as {@link #remove(Object, RequestOptions)} without the omitted arguments.
    *

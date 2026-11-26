@@ -96,7 +96,14 @@ public final class ContractSpec {
     }
 
     public String requestPointer() {
-      return pointer + "/requestBody/content/application~1json/schema";
+      return pointer
+          + "/requestBody/content/"
+          + escapePointer(isMultipart() ? "multipart/form-data" : "application/json")
+          + "/schema";
+    }
+
+    public boolean isMultipart() {
+      return node.path("requestBody").path("content").has("multipart/form-data");
     }
 
     public String responsePointer(String status) {
@@ -116,7 +123,10 @@ public final class ContractSpec {
     }
 
     public JsonNode requestSchema() {
-      return node.path("requestBody").path("content").path("application/json").path("schema");
+      return node.path("requestBody")
+          .path("content")
+          .path(isMultipart() ? "multipart/form-data" : "application/json")
+          .path("schema");
     }
 
     public boolean hasBody() {
@@ -381,8 +391,11 @@ public final class ContractSpec {
         VALIDATORS.computeIfAbsent(
             pointer,
             at -> {
-              ObjectNode root = DOC.deepCopy();
-              root.put("$ref", "#" + at.replace("{", "%7B").replace("}", "%7D"));
+              // The schema with the components its references point into, shared and not copied:
+              // a copy of the whole document per operation runs the tests out of memory.
+              ObjectNode root = ((ObjectNode) DOC.at(at)).objectNode();
+              root.setAll((ObjectNode) DOC.at(at));
+              root.set("components", DOC.path("components"));
               return FACTORY.getSchema(root);
             });
     List<String> errors = new ArrayList<>();

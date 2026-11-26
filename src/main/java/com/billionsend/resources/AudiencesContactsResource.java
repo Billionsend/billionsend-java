@@ -28,7 +28,7 @@ public final class AudiencesContactsResource {
   }
 
   /**
-   * Create a contact.
+   * Create a contact in an audience.
    *
    * <p><code>POST /audiences/{audienceId}/contacts</code>
    *
@@ -48,7 +48,7 @@ public final class AudiencesContactsResource {
   }
 
   /**
-   * Create a contact.
+   * Create a contact in an audience.
    *
    * <p>Same as {@link #create(String, Object, RequestOptions)} without the omitted arguments.
    *
@@ -62,7 +62,7 @@ public final class AudiencesContactsResource {
   }
 
   /**
-   * Retrieve a contact.
+   * Retrieve a contact in an audience.
    *
    * <p><code>GET /audiences/{audienceId}/contacts/{id}</code>
    *
@@ -81,7 +81,7 @@ public final class AudiencesContactsResource {
   }
 
   /**
-   * Retrieve a contact.
+   * Retrieve a contact in an audience.
    *
    * <p>Same as {@link #get(String, String, RequestOptions)} without the omitted arguments.
    *
@@ -94,7 +94,7 @@ public final class AudiencesContactsResource {
   }
 
   /**
-   * Update a contact.
+   * Update a contact in an audience.
    *
    * <p><code>PATCH /audiences/{audienceId}/contacts/{id}</code>
    *
@@ -116,7 +116,7 @@ public final class AudiencesContactsResource {
   }
 
   /**
-   * Update a contact.
+   * Update a contact in an audience.
    *
    * <p>Same as {@link #update(String, String, Object, RequestOptions)} without the omitted
    * arguments.
@@ -132,7 +132,7 @@ public final class AudiencesContactsResource {
   }
 
   /**
-   * Update a contact.
+   * Update a contact in an audience.
    *
    * <p>Same as {@link #update(String, String, Object, RequestOptions)} without the omitted
    * arguments.
@@ -147,7 +147,7 @@ public final class AudiencesContactsResource {
   }
 
   /**
-   * Update a contact.
+   * Update a contact in an audience.
    *
    * <p>Same as {@link #update(String, String, Object, RequestOptions)} without the omitted
    * arguments.
@@ -161,7 +161,7 @@ public final class AudiencesContactsResource {
   }
 
   /**
-   * Delete a contact.
+   * Delete a contact from an audience.
    *
    * <p><code>DELETE /audiences/{audienceId}/contacts/{id}</code>
    *
@@ -182,7 +182,7 @@ public final class AudiencesContactsResource {
   }
 
   /**
-   * Delete a contact.
+   * Delete a contact from an audience.
    *
    * <p>Same as {@link #delete(String, String, Map, RequestOptions)} without the omitted arguments.
    *
@@ -196,7 +196,7 @@ public final class AudiencesContactsResource {
   }
 
   /**
-   * Delete a contact.
+   * Delete a contact from an audience.
    *
    * <p>Same as {@link #delete(String, String, Map, RequestOptions)} without the omitted arguments.
    *
@@ -210,7 +210,7 @@ public final class AudiencesContactsResource {
   }
 
   /**
-   * Delete a contact.
+   * Delete a contact from an audience.
    *
    * <p>Same as {@link #delete(String, String, Map, RequestOptions)} without the omitted arguments.
    *

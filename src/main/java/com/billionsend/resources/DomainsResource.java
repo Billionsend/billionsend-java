@@ -18,6 +18,8 @@ import java.util.Map;
  */
 public final class DomainsResource {
   private final Transport transport;
+  private final DomainsClaimsResource claims;
+  private final DomainsUnsubscribePageResource unsubscribePage;
 
   /**
    * Made by the client.
@@ -26,6 +28,26 @@ public final class DomainsResource {
    */
   public DomainsResource(Transport transport) {
     this.transport = transport;
+    this.claims = new DomainsClaimsResource(transport);
+    this.unsubscribePage = new DomainsUnsubscribePageResource(transport);
+  }
+
+  /**
+   * <code>domains.claims</code> operations.
+   *
+   * @return the resource
+   */
+  public DomainsClaimsResource claims() {
+    return claims;
+  }
+
+  /**
+   * <code>domains.unsubscribePage</code> operations.
+   *
+   * @return the resource
+   */
+  public DomainsUnsubscribePageResource unsubscribePage() {
+    return unsubscribePage;
   }
 
   /**

@@ -18,6 +18,7 @@ import java.util.Map;
  */
 public final class EmailsResource {
   private final Transport transport;
+  private final EmailsAttachmentsResource attachments;
   private final EmailsMetricsResource metrics;
   private final EmailsReceivingResource receiving;
 
@@ -28,8 +29,18 @@ public final class EmailsResource {
    */
   public EmailsResource(Transport transport) {
     this.transport = transport;
+    this.attachments = new EmailsAttachmentsResource(transport);
     this.metrics = new EmailsMetricsResource(transport);
     this.receiving = new EmailsReceivingResource(transport);
+  }
+
+  /**
+   * <code>emails.attachments</code> operations.
+   *
+   * @return the resource
+   */
+  public EmailsAttachmentsResource attachments() {
+    return attachments;
   }
 
   /**
@@ -52,6 +63,11 @@ public final class EmailsResource {
 
   /**
    * Send an email.
+   *
+   * <p>Queue one email for sending, now or at <code>scheduled_at</code> (up to 30 days ahead).
+   * <code>to</code>, <code>cc</code> and <code>bcc</code> together hold at most 50 recipients.
+   * Retry with the same <code>Idempotency-Key</code> and payload to get the original answer instead
+   * of a second email.
    *
    * <p>Sent with an <code>Idempotency-Key</code>: the one in the options when given, else one made
    * up for this call, so that its retries never send twice.
@@ -190,6 +206,10 @@ public final class EmailsResource {
 
   /**
    * Send a batch of emails.
+   *
+   * <p>Queue up to 100 emails in one request. With <code>x-batch-validation: strict</code> (the
+   * default) one invalid email refuses the whole batch; with <code>permissive</code> the valid ones
+   * are queued and each invalid one is reported by its index.
    *
    * <p>Sent with an <code>Idempotency-Key</code>: the one in the options when given, else one made
    * up for this call, so that its retries never send twice.
@@ -333,7 +353,103 @@ public final class EmailsResource {
   }
 
   /**
+   * Share an email.
+   *
+   * <p>Creates a public link to view one sent email: its header lines and its body, nothing else
+   * about the team or the email (no Bcc, no files to download). The link carries a random token,
+   * expires after <code>expires_in</code> (48 hours at most, and by default) and can be revoked
+   * earlier with <code>DELETE /emails/{id}/share</code>. Needs a full access key.
+   *
+   * <p><code>POST /emails/{id}/share</code>
+   *
+   * @param id the {@code id} path parameter
+   * @param body the request body ({@code ShareEmailRequest}): a {@code Map}, a {@code JsonNode} or
+   *     any object the JSON mapper can write, or {@code null} for none
+   * @param options per-call options, or {@code null}
+   * @return the answer ({@code ShareEmailResponse})
+   * @throws BillionSendException when the call fails
+   */
+  public JsonNode share(String id, Object body, RequestOptions options) {
+    return transport.execute(
+        Call.of("POST", "/emails/{id}/share")
+            .path("id", id)
+            .body(body),
+        options);
+  }
+
+  /**
+   * Share an email.
+   *
+   * <p>Same as {@link #share(String, Object, RequestOptions)} without the omitted arguments.
+   *
+   * @param id the {@code id} path parameter
+   * @param body the request body ({@code ShareEmailRequest}): a {@code Map}, a {@code JsonNode} or
+   *     any object the JSON mapper can write, or {@code null} for none
+   * @return the answer
+   */
+  public JsonNode share(String id, Object body) {
+    return share(id, body, (RequestOptions) null);
+  }
+
+  /**
+   * Share an email.
+   *
+   * <p>Same as {@link #share(String, Object, RequestOptions)} without the omitted arguments.
+   *
+   * @param id the {@code id} path parameter
+   * @param options per-call options, or {@code null}
+   * @return the answer
+   */
+  public JsonNode share(String id, RequestOptions options) {
+    return share(id, (Object) null, options);
+  }
+
+  /**
+   * Share an email.
+   *
+   * <p>Same as {@link #share(String, Object, RequestOptions)} without the omitted arguments.
+   *
+   * @param id the {@code id} path parameter
+   * @return the answer
+   */
+  public JsonNode share(String id) {
+    return share(id, (Object) null, (RequestOptions) null);
+  }
+
+  /**
+   * Revoke an email's share links.
+   *
+   * <p>Ends every live share link of one sent email at once. BillionSend extension; the links of
+   * other emails are not touched. Needs a full access key.
+   *
+   * <p><code>DELETE /emails/{id}/share</code>
+   *
+   * @param id the {@code id} path parameter
+   * @param options per-call options, or {@code null}
+   * @return the answer ({@code UnshareEmailResponse})
+   * @throws BillionSendException when the call fails
+   */
+  public JsonNode unshare(String id, RequestOptions options) {
+    return transport.execute(Call.of("DELETE", "/emails/{id}/share").path("id", id), options);
+  }
+
+  /**
+   * Revoke an email's share links.
+   *
+   * <p>Same as {@link #unshare(String, RequestOptions)} without the omitted arguments.
+   *
+   * @param id the {@code id} path parameter
+   * @return the answer
+   */
+  public JsonNode unshare(String id) {
+    return unshare(id, (RequestOptions) null);
+  }
+
+  /**
    * Get email insights.
+   *
+   * <p>The check results and score for one email. Answers 404 when the email has no insights.
+   * BillionSend extension.
    *
    * <p><code>GET /emails/{id}/insights</code>
    *

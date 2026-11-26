@@ -51,7 +51,7 @@ class RetryTest {
   @Test
   void retries429_5xxTimeoutsAndNetworkFailures409OnlyWhileAKeyedFirstAttemptRuns() {
     assertTrue(Retry.retryable(new RateLimitException("x", "rate_limit_exceeded", 429, null, null), false));
-    assertTrue(Retry.retryable(new ApiException("x", "internal_error", 500, null), false));
+    assertTrue(Retry.retryable(new ApiException("x", "internal_error", 500, null, null), false));
     assertTrue(Retry.retryable(new ApiConnectionException("x"), false));
     assertTrue(Retry.retryable(new ApiTimeoutException("x"), false));
     assertFalse(Retry.retryable(new ValidationException("x", "validation_error", 422, null), true));

@@ -2,7 +2,7 @@
 
 The official Java client for the [BillionSend](https://billionsend.com) email API: send email, run inboxes for people and agents, stream inbox events, verify webhooks, and manage domains, contacts and broadcasts.
 
-- Every API operation, generated from the BillionSend OpenAPI document and named after its `operationId`.
+- Every API operation (186), generated from the BillionSend OpenAPI document and named after its `operationId`.
 - Answers as Jackson `JsonNode` trees; failures as unchecked exceptions you can tell apart by class.
 - Safe sends: every send carries an `Idempotency-Key`, so retries after a timeout never send twice.
 - Iterables for every cursor list and for live inbox events, with automatic resume.
@@ -18,14 +18,14 @@ Maven:
 <dependency>
   <groupId>com.billionsend</groupId>
   <artifactId>billionsend-java</artifactId>
-  <version>0.1.2</version>
+  <version>0.2.0</version>
 </dependency>
 ```
 
 Gradle:
 
 ```kotlin
-implementation("com.billionsend:billionsend-java:0.1.2")
+implementation("com.billionsend:billionsend-java:0.2.0")
 ```
 
 ## Quick start
@@ -48,13 +48,31 @@ System.out.println("queued " + sent.get("id").asText());
 
 Every operation is a method of a resource, reached through accessor methods that follow the operation's `operationId`: `emails.receiving.attachments.list` is `client.emails().receiving().attachments().list(emailId)`. One operation is also the group of others, and is that group's `get`: `emails.metrics` is `client.emails().metrics().get(query)` (see [Resources](#resources)). A client is thread-safe; make one and share it.
 
-**Requests and answers.** This version has no class per schema. A request body is any value Jackson can write: a `Map`, a `JsonNode`, or a class of your own. Query parameters are a `Map<String, ?>`: `null` values are left out, and a `List` or array goes comma-separated in one key, as the API declares its list parameters. Every method returns the answer as a `JsonNode` (field names as the API spells them, in snake_case); read it with `path(...)` and `asText()`, or map it onto a class of your own with Jackson (`new ObjectMapper().treeToValue(node, MyType.class)`). The [API reference](https://billionsend.com/docs) describes every body and answer.
+**Requests and answers.** There is no class per schema. A request body is any value Jackson can write: a `Map`, a `JsonNode`, or a class of your own. Query parameters are a `Map<String, ?>`: `null` values are left out, and a `List` or array goes comma-separated in one key, as the API declares its list parameters (an empty one is left out). Every method returns the answer as a `JsonNode` (field names as the API spells them, in snake_case); read it with `path(...)` and `asText()`, or map it onto a class of your own with Jackson (`new ObjectMapper().treeToValue(node, MyType.class)`). The [API reference](https://billionsend.com/docs) describes every body and answer. The client does not check a body or a query against a schema, and an answer shows every field the API sends. A field the API may leave empty is a JSON `null` (the `email` of a suppression that blocks a whole domain, say): test it with `isNull()`, since `asText()` reads it as `"null"`. A success with no body is a `NullNode`.
 
 Each method has overloads: the full one takes the path parameters, then the body, then the query, then a `RequestOptions`; the shorter ones leave out what is optional.
 
+## Uploads
+
+The three operations that take a file (`contacts().imports().create`, `brand().logo().upload` and `domains().unsubscribePage().logo().upload`) send `multipart/form-data`. Pass the fields as a `Map`, with the file as a `FileUpload` made from a path or from bytes (`FileUpload.of("contacts.csv", bytes)`); a map or list field, such as `column_map`, is sent as JSON:
+
+```java
+client
+    .contacts()
+    .imports()
+    .create(
+        Map.of(
+            "file", FileUpload.of(Path.of("contacts.csv")),
+            "column_map", Map.of("email", "Email", "first_name", "First Name"),
+            "on_conflict", "skip"));
+client.brand().logo().upload(Map.of("file", FileUpload.of(Path.of("logo.png"))));
+```
+
+An upload is not repeated after a 5xx, a timeout or a dropped connection (a 429 is).
+
 ## Authentication
 
-The key comes from `new BillionSend("bs_...")`, `BillionSend.builder().apiKey(...)`, or the `BILLIONSEND_API_KEY` environment variable, and is sent as `Authorization: Bearer bs_...`. A call that needs a key throws an `AuthenticationException` named `missing_api_key` (with no status code, and no request made) when there is none. A key restricted to one inbox is what an agent should hold; see [API keys](https://billionsend.com/docs/api-keys).
+The key comes from `new BillionSend("bs_...")`, `BillionSend.builder().apiKey(...)`, or the `BILLIONSEND_API_KEY` environment variable, without the whitespace around it, and is sent as `Authorization: Bearer bs_...`. A call that needs a key throws an `AuthenticationException` named `missing_api_key` (with no status code, and no request made) when there is none. A key restricted to one inbox is what an agent should hold; see [API keys](https://billionsend.com/docs/api-keys).
 
 An agent can create its own account with no key at all; the answer carries the new key and inbox:
 
@@ -127,7 +145,7 @@ JsonNode code = client.inboxes().codes().latest("support@acme.dev", Map.of("from
 - `InboxStreamEvent`: `id()`, `event()` and `data()`, where `event()` is the webhook event name (`inbox.email.received`, `inbox.thread.created`, `inbox.draft.sent`, `email.received`, ...) and `data()` is `{type, created_at, inbox_id, data}`, the webhook payload's metadata with the ids to read next (`thread_id`, `email_id`, `draft_id`).
 - `StreamGapEvent`: `id()` is `null`, `event()` is `stream.gap` and `reason()` says why, when the stream resumed from further back than the server keeps (24 hours): events may be missing, so read the lists again. One stream hands it out once per position.
 
-When the connection drops (the server also closes every stream about every ten minutes), the stream reconnects with `Last-Event-ID` and replays what it missed before the live events. It gives up after `maxReconnects` failures in a row (default 5) with an `ApiConnectionException`; a refusal a retry cannot fix (a revoked key) is thrown as its own class. One inbox's stream ends after that inbox's `inbox.deleted` or `inbox.expired`. `close()` from another thread ends a loop waiting for the next event, without an error.
+When the connection drops (the server also closes every stream about every ten minutes), the stream reconnects with `Last-Event-ID` and replays what it missed before the live events. A connection that delivers nothing for `idleTimeout` (default 45 seconds; the server writes a keep-alive every 15) is dropped and reconnected the same way. A reconnect the API refuses with a `retry-after` (a 429 or a 5xx) waits that long, and one longer than a minute is thrown at once. It gives up after `maxReconnects` reconnects in a row that fail to open (default 5; a reconnect that opens resets the count) and throws the last refusal (`RateLimitException`, `ApiException`, ...), or an `ApiConnectionException` when the API could not be reached at all; a refusal a retry cannot fix (a revoked key) is thrown at once as its own class. One inbox's stream ends after that inbox's `inbox.deleted` or `inbox.expired`. `close()` from another thread ends a loop waiting for the next event, without an error.
 
 ```java
 EventStreamOptions options =
@@ -145,7 +163,7 @@ try (EventStream stream =
 
 ## Pagination
 
-List methods take the API's cursor parameters (`limit`, `after`, `before`) and return one page. Every cursor list also has a `listAll` (thread search: `searchAll`) that fetches pages as the loop asks for them:
+List methods take the API's cursor parameters (`limit`, `after`, `before`) and return one page. Every cursor list also has a `listAll` (thread search: `searchAll`; `broadcasts().recipientsAll` and `clickedLinksAll`) that fetches pages as the loop asks for them:
 
 ```java
 for (JsonNode contact : client.contacts().listAll(Map.of("limit", 100))) {
@@ -170,7 +188,8 @@ Every method throws an unchecked exception of a class for its kind, all subclass
 | `NotFoundException` | `404` |
 | `ConflictException` | `409`, such as an idempotency key reused with a different payload |
 | `RateLimitException` | `429`; `getRetryAfter()` holds the server's hint in seconds |
-| `ApiException` | `5xx` |
+| `ApiException` | `5xx`; `getRetryAfter()` too |
+| `BillionSendException` itself | any other status, and the SDK's own failures such as an interrupted call or a list page that is not a list (`application_error`), or a header value that is not printable ASCII (`invalid_header`, nothing sent) |
 | `ApiConnectionException` | no answer: DNS, connection or TLS failure (`getStatusCode()` is `null`) |
 | `ApiTimeoutException` | the request timed out (a subclass of `ApiConnectionException`) |
 | `WebhookVerificationException` | a webhook delivery that does not verify |
@@ -191,7 +210,7 @@ try {
 
 ## Retries and timeouts
 
-Failures worth retrying are retried up to `maxRetries` times (default 2): `429`, `5xx`, timeouts and network errors, and the `409 concurrent_idempotent_requests` the API answers while the first attempt with the same key is still running. Only requests safe to repeat are retried: `GET`, `PUT`, `DELETE` and the sending operations above (and any request you give an idempotency key). The client waits as `retry-after` asks, or backs off exponentially (0.5 s, 1 s, 2 s ... up to 8 s, with jitter); a `retry-after` over a minute is not waited for, and the error is thrown instead.
+Failures worth retrying are retried up to `maxRetries` times (default 2): `429`, `5xx`, timeouts and network errors, and the `409 concurrent_idempotent_requests` the API answers while the first attempt with the same key is still running. A `429` is retried for every request, since the API answers it before it writes anything. The others are retried only for requests safe to repeat: `GET`, `PUT` (uploads excepted), `DELETE` and the sending operations above (and any request you give an idempotency key). The client waits as `retry-after` asks, or backs off exponentially (0.5 s, 1 s, 2 s ... up to 8 s, with jitter); a `retry-after` over a minute is not waited for, and the error is thrown instead.
 
 Each attempt has a timeout (default 60 seconds); an event stream is timed only until it opens. Interrupting the calling thread ends a call (and its retries) with a `BillionSendException`, and keeps the thread's interrupt flag.
 
@@ -202,7 +221,7 @@ client.emails().send(message, RequestOptions.builder().maxRetries(0).timeout(Dur
 
 ## Verify webhooks
 
-Every webhook delivery is signed with the endpoint's `whsec_` secret (shown when you create the endpoint, and by `webhooks().rotate`). `WebhookVerifier.verify` checks the signature and the timestamp (within 5 minutes by default, so a captured delivery cannot be replayed) and returns the parsed event; anything wrong throws a `WebhookVerificationException`. Pass the body exactly as it arrived, before any JSON parsing, and the request headers as a map (names in any case; a value may be a `String`, a `List` or a `String[]`):
+Every webhook delivery is signed with the endpoint's `whsec_` secret (returned when you create the endpoint, and again by `webhooks().get`). `WebhookVerifier.verify` checks the signature and the timestamp (within 5 minutes by default, so a captured delivery cannot be replayed) and returns the parsed event; anything wrong throws a `WebhookVerificationException`. Pass the body exactly as it arrived, before any JSON parsing, and the request headers as a map (names in any case; a value may be a `String`, a `List` or a `String[]`):
 
 ```java
 int handle(byte[] rawBody, Map<String, List<String>> headers) {
@@ -218,7 +237,7 @@ int handle(byte[] rawBody, Map<String, List<String>> headers) {
 }
 ```
 
-In Spring, `@RequestBody byte[] body` and `@RequestHeader Map<String, String> headers` (every header, the first value of each) fit as they are, whatever the framework version. During a secret rotation a delivery carries a signature for each live secret, and either secret verifies it.
+In Spring, `@RequestBody byte[] body` and `@RequestHeader Map<String, String> headers` (every header, the first value of each) fit as they are, whatever the framework version. During a secret rotation a delivery carries a signature for each live secret, and either secret verifies it. Rotate a secret with `client.webhooks().rotateSigningSecret(id)`.
 
 ## Configuration
 
@@ -234,27 +253,32 @@ BillionSend configured =
         .build();
 ```
 
-Every method takes a last `RequestOptions` argument with `idempotencyKey`, `header`, `timeout` and `maxRetries` for that call, and `batchValidation(BatchValidation.PERMISSIVE)` for `emails().batch` and `contacts().batch().create` (the `x-batch-validation` header). The event streams take `EventStreamOptions` instead: `lastEventId`, `reconnect`, `maxReconnects`, `reconnectDelay`, `timeout`, `maxRetries` and `header`.
+Every method takes a last `RequestOptions` argument with `idempotencyKey`, `header`, `timeout` and `maxRetries` for that call, and `batchValidation(BatchValidation.PERMISSIVE)` for `emails().batch` and `contacts().batch().create` (the `x-batch-validation` header). The event streams take `EventStreamOptions` instead: `lastEventId`, `reconnect`, `maxReconnects`, `reconnectDelay`, `idleTimeout`, `timeout`, `maxRetries` and `header`.
 
 ## Resources
 
 | Accessor | Covers |
 | --- | --- |
-| `emails()` | send, batch, list, get, update, cancel, delete, insights, `metrics()` (get, links, countries, clients) |
+| `emails()` | send, batch, list, get, update, cancel, delete, insights, share, unshare, `attachments()` (list, get), `metrics()` (get, links, countries, clients) |
 | `emails().receiving()` | received mail: list, get, delete, reply, forward, `attachments()` (list, get, text) |
-| `domains()` | create, list, get, update, delete, verify |
-| `apiKeys()` | create, list, delete |
-| `contacts()` | create, list, get, update, delete, preferencesLink, `batch()` (create, get, remove), `topics()`, `segments()` |
+| `domains()` | create, list, get, update, delete, verify, `claims()` (create, get, verify), `unsubscribePage().logo()` (upload, delete) |
+| `apiKeys()` | create, list, update, delete |
+| `contacts()` | create, list, get, update, delete, preferencesLink, `batch()` (create, get, remove), `topics()` (list, update), `segments()` (list, add, remove), `imports()` (create, list, get) |
 | `audiences().contacts()` | contacts addressed through an audience |
 | `contactProperties()`, `segments()`, `topics()` | create, list, get, update, delete (segment contacts under `segments().contacts()`) |
-| `broadcasts()` | create, list, get, update, delete, send, duplicate, cancel |
+| `broadcasts()` | create, list, get, update, delete, send, duplicate, cancel, recipients, clickedLinks |
+| `automations()` | create, list, get, update, remove, duplicate, stop, validate, simulate, metrics, `runs()` (list, get, cancel) |
+| `events()` | custom events: create, list, get, update, remove, send |
 | `templates()` | create, list, get, update, delete, publish, duplicate |
-| `webhooks()` | create, list, get, update, delete, rotate |
+| `webhooks()` | create, list, get, update, delete, rotateSigningSecret, `events()` (list, get, replay, `attempts()` list) |
 | `suppressions()` | create, list, get, delete, `batch()` add / remove |
-| `unsubscribes()` | create, list, delete |
+| `unsubscribes()` | create, list |
+| `brand()` | get, update, `logo()` (upload, delete) |
+| `logs()` | list, get |
+| `oauthGrants()` | list, revoke |
 | `verifications()` | availability, estimate, create, list, get |
 | `usage()`, `deliverability()` | get |
-| `inboxes()` | create, list, get, update, delete, send, `agent()`, `safety()`, `labels()`, `threads()` (search, labels, emails, reply, forward), `quarantine()`, `codes()`, `drafts()`, `events()` |
+| `inboxes()` | create, list, get, update, delete, send, `agent()` (get, update), `safety()` (get, update), `labels()` (create, list, update, delete), `threads()` (list, get, update, delete, search, `labels()`, `emails()`: list, get, reply, forward), `quarantine()` (list, release), `codes()` (latest), `drafts()` (create, list, get, update, delete, send, reject), `events()` (stream, streamInbox) |
 | `agent()` | signup, status, claimEmail |
 
 One operation is also the group of others: `emails.metrics` is `client.emails().metrics().get(query)`, beside `emails.metrics.links` / `countries` / `clients` (`client.emails().metrics().links(query)` and so on).

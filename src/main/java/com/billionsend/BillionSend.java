@@ -29,7 +29,7 @@ import java.util.function.Function;
  */
 public final class BillionSend extends BillionSendApi {
   /** This SDK's version. */
-  public static final String VERSION = "0.1.2";
+  public static final String VERSION = "0.2.0";
 
   /** The API base URL used when none is configured. */
   public static final String DEFAULT_BASE_URL = "https://api.billionsend.com";
@@ -70,7 +70,10 @@ public final class BillionSend extends BillionSendApi {
   }
 
   private static Transport resolve(Builder b) {
-    String apiKey = b.apiKey != null ? b.apiKey : nonEmpty(b.env.apply("BILLIONSEND_API_KEY"));
+    String apiKey = key(b.apiKey);
+    if (apiKey == null) {
+      apiKey = key(b.env.apply("BILLIONSEND_API_KEY"));
+    }
     String base = b.baseUrl != null ? b.baseUrl : nonEmpty(b.env.apply("BILLIONSEND_BASE_URL"));
     if (base == null) {
       base = DEFAULT_BASE_URL;
@@ -94,6 +97,18 @@ public final class BillionSend extends BillionSendApi {
                 .followRedirects(HttpClient.Redirect.NEVER)
                 .build();
     return new Transport(apiKey, base, b.timeout, b.maxRetries, b.headers, http, b.sleeper);
+  }
+
+  /** A key without the whitespace around it (a file ends in a newline); a blank one is none. */
+  private static String key(String value) {
+    if (value == null || value.isBlank()) {
+      return null;
+    }
+    String key = value.strip();
+    if (key.chars().anyMatch(Character::isISOControl)) {
+      throw new IllegalArgumentException("The API key has a control character in it");
+    }
+    return key;
   }
 
   private static String nonEmpty(String value) {
@@ -164,9 +179,10 @@ public final class BillionSend extends BillionSendApi {
     }
 
     /**
-     * Retries for 429, 5xx, timeouts and network failures (default 2). Only requests safe to repeat
-     * are retried: {@code GET}, {@code PUT} and {@code DELETE}, and the sending operations, which
-     * always carry an {@code Idempotency-Key}.
+     * Retries for 429, 5xx, timeouts and network failures (default 2). A 429 is retried for every
+     * request; the other failures only for requests safe to repeat: {@code GET}, {@code PUT} and
+     * {@code DELETE} (file uploads excepted), and any request with an {@code Idempotency-Key}, as
+     * the sending operations always have.
      *
      * @param maxRetries zero or more
      * @return this builder

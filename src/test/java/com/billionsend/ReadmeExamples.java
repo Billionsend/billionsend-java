@@ -2,6 +2,7 @@ package com.billionsend;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import java.net.http.HttpClient;
+import java.nio.file.Path;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
@@ -41,6 +42,18 @@ final class ReadmeExamples {
 
     BillionSend agent = new BillionSend(signup.get("api_key").asText());
     System.out.println(signup.path("inbox").path("email_address").asText());
+  }
+
+  void uploads() {
+    client
+        .contacts()
+        .imports()
+        .create(
+            Map.of(
+                "file", FileUpload.of(Path.of("contacts.csv")),
+                "column_map", Map.of("email", "Email", "first_name", "First Name"),
+                "on_conflict", "skip"));
+    client.brand().logo().upload(Map.of("file", FileUpload.of(Path.of("logo.png"))));
   }
 
   void sendingOnce(Map<String, Object> message, String userId) {

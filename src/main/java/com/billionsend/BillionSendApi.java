@@ -6,13 +6,18 @@ import com.billionsend.internal.Transport;
 import com.billionsend.resources.AgentResource;
 import com.billionsend.resources.ApiKeysResource;
 import com.billionsend.resources.AudiencesResource;
+import com.billionsend.resources.AutomationsResource;
+import com.billionsend.resources.BrandResource;
 import com.billionsend.resources.BroadcastsResource;
 import com.billionsend.resources.ContactPropertiesResource;
 import com.billionsend.resources.ContactsResource;
 import com.billionsend.resources.DeliverabilityResource;
 import com.billionsend.resources.DomainsResource;
 import com.billionsend.resources.EmailsResource;
+import com.billionsend.resources.EventsResource;
 import com.billionsend.resources.InboxesResource;
+import com.billionsend.resources.LogsResource;
+import com.billionsend.resources.OauthGrantsResource;
 import com.billionsend.resources.SegmentsResource;
 import com.billionsend.resources.SuppressionsResource;
 import com.billionsend.resources.TemplatesResource;
@@ -30,13 +35,18 @@ public abstract class BillionSendApi {
   private final AgentResource agent;
   private final ApiKeysResource apiKeys;
   private final AudiencesResource audiences;
+  private final AutomationsResource automations;
+  private final BrandResource brand;
   private final BroadcastsResource broadcasts;
   private final ContactPropertiesResource contactProperties;
   private final ContactsResource contacts;
   private final DeliverabilityResource deliverability;
   private final DomainsResource domains;
   private final EmailsResource emails;
+  private final EventsResource events;
   private final InboxesResource inboxes;
+  private final LogsResource logs;
+  private final OauthGrantsResource oauthGrants;
   private final SegmentsResource segments;
   private final SuppressionsResource suppressions;
   private final TemplatesResource templates;
@@ -55,13 +65,18 @@ public abstract class BillionSendApi {
     this.agent = new AgentResource(transport);
     this.apiKeys = new ApiKeysResource(transport);
     this.audiences = new AudiencesResource(transport);
+    this.automations = new AutomationsResource(transport);
+    this.brand = new BrandResource(transport);
     this.broadcasts = new BroadcastsResource(transport);
     this.contactProperties = new ContactPropertiesResource(transport);
     this.contacts = new ContactsResource(transport);
     this.deliverability = new DeliverabilityResource(transport);
     this.domains = new DomainsResource(transport);
     this.emails = new EmailsResource(transport);
+    this.events = new EventsResource(transport);
     this.inboxes = new InboxesResource(transport);
+    this.logs = new LogsResource(transport);
+    this.oauthGrants = new OauthGrantsResource(transport);
     this.segments = new SegmentsResource(transport);
     this.suppressions = new SuppressionsResource(transport);
     this.templates = new TemplatesResource(transport);
@@ -97,6 +112,24 @@ public abstract class BillionSendApi {
    */
   public AudiencesResource audiences() {
     return audiences;
+  }
+
+  /**
+   * <code>automations</code> operations.
+   *
+   * @return the resource
+   */
+  public AutomationsResource automations() {
+    return automations;
+  }
+
+  /**
+   * <code>brand</code> operations.
+   *
+   * @return the resource
+   */
+  public BrandResource brand() {
+    return brand;
   }
 
   /**
@@ -154,12 +187,39 @@ public abstract class BillionSendApi {
   }
 
   /**
+   * <code>events</code> operations.
+   *
+   * @return the resource
+   */
+  public EventsResource events() {
+    return events;
+  }
+
+  /**
    * <code>inboxes</code> operations.
    *
    * @return the resource
    */
   public InboxesResource inboxes() {
     return inboxes;
+  }
+
+  /**
+   * <code>logs</code> operations.
+   *
+   * @return the resource
+   */
+  public LogsResource logs() {
+    return logs;
+  }
+
+  /**
+   * <code>oauthGrants</code> operations.
+   *
+   * @return the resource
+   */
+  public OauthGrantsResource oauthGrants() {
+    return oauthGrants;
   }
 
   /**
