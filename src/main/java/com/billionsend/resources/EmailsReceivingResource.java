@@ -167,8 +167,9 @@ public final class EmailsReceivingResource {
    * <p><code>GET /emails/receiving</code>
    *
    * @param query the query parameters, {@code null} values left out: {@code limit}, {@code after},
-   *     {@code before}, {@code wait}, {@code since}, {@code inbox_id}, {@code to}, {@code from}, {@code
-   *     subject_contains}, {@code unread}, {@code include_quarantined}, {@code quarantined}
+   *     {@code before}, {@code wait}, {@code since}, {@code start_date}, {@code end_date}, {@code
+   *     inbox_id}, {@code to}, {@code from}, {@code subject_contains}, {@code unread}, {@code
+   *     include_quarantined}, {@code quarantined}
    * @param options per-call options, or {@code null}
    * @return the answer ({@code ListReceivedEmailsResponse})
    * @throws BillionSendException when the call fails
@@ -183,8 +184,9 @@ public final class EmailsReceivingResource {
    * <p>Same as {@link #list(Map, RequestOptions)} without the omitted arguments.
    *
    * @param query the query parameters, {@code null} values left out: {@code limit}, {@code after},
-   *     {@code before}, {@code wait}, {@code since}, {@code inbox_id}, {@code to}, {@code from}, {@code
-   *     subject_contains}, {@code unread}, {@code include_quarantined}, {@code quarantined}
+   *     {@code before}, {@code wait}, {@code since}, {@code start_date}, {@code end_date}, {@code
+   *     inbox_id}, {@code to}, {@code from}, {@code subject_contains}, {@code unread}, {@code
+   *     include_quarantined}, {@code quarantined}
    * @return the answer
    */
   public JsonNode list(Map<String, ?> query) {
@@ -222,8 +224,9 @@ public final class EmailsReceivingResource {
    * BillionSendException}.
    *
    * @param query the query parameters, {@code null} values left out: {@code limit}, {@code after},
-   *     {@code before}, {@code wait}, {@code since}, {@code inbox_id}, {@code to}, {@code from}, {@code
-   *     subject_contains}, {@code unread}, {@code include_quarantined}, {@code quarantined}
+   *     {@code before}, {@code wait}, {@code since}, {@code start_date}, {@code end_date}, {@code
+   *     inbox_id}, {@code to}, {@code from}, {@code subject_contains}, {@code unread}, {@code
+   *     include_quarantined}, {@code quarantined}
    * @param options per-call options for every page, or {@code null}
    * @return the items, fetched as the loop asks for them
    */
@@ -237,8 +240,9 @@ public final class EmailsReceivingResource {
    * <p>Same as {@link #listAll(Map, RequestOptions)} without the omitted arguments.
    *
    * @param query the query parameters, {@code null} values left out: {@code limit}, {@code after},
-   *     {@code before}, {@code wait}, {@code since}, {@code inbox_id}, {@code to}, {@code from}, {@code
-   *     subject_contains}, {@code unread}, {@code include_quarantined}, {@code quarantined}
+   *     {@code before}, {@code wait}, {@code since}, {@code start_date}, {@code end_date}, {@code
+   *     inbox_id}, {@code to}, {@code from}, {@code subject_contains}, {@code unread}, {@code
+   *     include_quarantined}, {@code quarantined}
    * @return the items, fetched as the loop asks for them
    */
   public CursorIterable listAll(Map<String, ?> query) {

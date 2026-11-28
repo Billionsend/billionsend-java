@@ -15,6 +15,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -100,6 +101,18 @@ public final class ContractSpec {
           + "/requestBody/content/"
           + escapePointer(isMultipart() ? "multipart/form-data" : "application/json")
           + "/schema";
+    }
+
+    /** The media type of a body that is the bytes of one file (a binary string), or {@code null}. */
+    public String rawMediaType() {
+      Iterator<String> types = node.path("requestBody").path("content").fieldNames();
+      while (types.hasNext()) {
+        String type = types.next();
+        if (!type.equals("application/json") && !type.equals("multipart/form-data")) {
+          return type;
+        }
+      }
+      return null;
     }
 
     public boolean isMultipart() {

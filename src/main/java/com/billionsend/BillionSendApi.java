@@ -7,6 +7,7 @@ import com.billionsend.resources.AgentResource;
 import com.billionsend.resources.ApiKeysResource;
 import com.billionsend.resources.AudiencesResource;
 import com.billionsend.resources.AutomationsResource;
+import com.billionsend.resources.BillingResource;
 import com.billionsend.resources.BrandResource;
 import com.billionsend.resources.BroadcastGroupsResource;
 import com.billionsend.resources.BroadcastsResource;
@@ -16,11 +17,14 @@ import com.billionsend.resources.DeliverabilityResource;
 import com.billionsend.resources.DomainsResource;
 import com.billionsend.resources.EmailsResource;
 import com.billionsend.resources.EventsResource;
+import com.billionsend.resources.ExportsResource;
 import com.billionsend.resources.InboxesResource;
 import com.billionsend.resources.LogsResource;
+import com.billionsend.resources.NotificationsResource;
 import com.billionsend.resources.OauthGrantsResource;
 import com.billionsend.resources.SegmentsResource;
 import com.billionsend.resources.SuppressionsResource;
+import com.billionsend.resources.TeamResource;
 import com.billionsend.resources.TemplatesResource;
 import com.billionsend.resources.TopicsResource;
 import com.billionsend.resources.UnsubscribesResource;
@@ -37,6 +41,7 @@ public abstract class BillionSendApi {
   private final ApiKeysResource apiKeys;
   private final AudiencesResource audiences;
   private final AutomationsResource automations;
+  private final BillingResource billing;
   private final BrandResource brand;
   private final BroadcastGroupsResource broadcastGroups;
   private final BroadcastsResource broadcasts;
@@ -46,11 +51,14 @@ public abstract class BillionSendApi {
   private final DomainsResource domains;
   private final EmailsResource emails;
   private final EventsResource events;
+  private final ExportsResource exports;
   private final InboxesResource inboxes;
   private final LogsResource logs;
+  private final NotificationsResource notifications;
   private final OauthGrantsResource oauthGrants;
   private final SegmentsResource segments;
   private final SuppressionsResource suppressions;
+  private final TeamResource team;
   private final TemplatesResource templates;
   private final TopicsResource topics;
   private final UnsubscribesResource unsubscribes;
@@ -68,6 +76,7 @@ public abstract class BillionSendApi {
     this.apiKeys = new ApiKeysResource(transport);
     this.audiences = new AudiencesResource(transport);
     this.automations = new AutomationsResource(transport);
+    this.billing = new BillingResource(transport);
     this.brand = new BrandResource(transport);
     this.broadcastGroups = new BroadcastGroupsResource(transport);
     this.broadcasts = new BroadcastsResource(transport);
@@ -77,11 +86,14 @@ public abstract class BillionSendApi {
     this.domains = new DomainsResource(transport);
     this.emails = new EmailsResource(transport);
     this.events = new EventsResource(transport);
+    this.exports = new ExportsResource(transport);
     this.inboxes = new InboxesResource(transport);
     this.logs = new LogsResource(transport);
+    this.notifications = new NotificationsResource(transport);
     this.oauthGrants = new OauthGrantsResource(transport);
     this.segments = new SegmentsResource(transport);
     this.suppressions = new SuppressionsResource(transport);
+    this.team = new TeamResource(transport);
     this.templates = new TemplatesResource(transport);
     this.topics = new TopicsResource(transport);
     this.unsubscribes = new UnsubscribesResource(transport);
@@ -124,6 +136,15 @@ public abstract class BillionSendApi {
    */
   public AutomationsResource automations() {
     return automations;
+  }
+
+  /**
+   * <code>billing</code> operations.
+   *
+   * @return the resource
+   */
+  public BillingResource billing() {
+    return billing;
   }
 
   /**
@@ -208,6 +229,15 @@ public abstract class BillionSendApi {
   }
 
   /**
+   * <code>exports</code> operations.
+   *
+   * @return the resource
+   */
+  public ExportsResource exports() {
+    return exports;
+  }
+
+  /**
    * <code>inboxes</code> operations.
    *
    * @return the resource
@@ -223,6 +253,15 @@ public abstract class BillionSendApi {
    */
   public LogsResource logs() {
     return logs;
+  }
+
+  /**
+   * <code>notifications</code> operations.
+   *
+   * @return the resource
+   */
+  public NotificationsResource notifications() {
+    return notifications;
   }
 
   /**
@@ -250,6 +289,15 @@ public abstract class BillionSendApi {
    */
   public SuppressionsResource suppressions() {
     return suppressions;
+  }
+
+  /**
+   * <code>team</code> operations.
+   *
+   * @return the resource
+   */
+  public TeamResource team() {
+    return team;
   }
 
   /**

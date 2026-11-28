@@ -18,6 +18,7 @@ import java.util.Map;
  */
 public final class TemplatesResource {
   private final Transport transport;
+  private final TemplatesVersionsResource versions;
 
   /**
    * Made by the client.
@@ -26,6 +27,16 @@ public final class TemplatesResource {
    */
   public TemplatesResource(Transport transport) {
     this.transport = transport;
+    this.versions = new TemplatesVersionsResource(transport);
+  }
+
+  /**
+   * <code>templates.versions</code> operations.
+   *
+   * @return the resource
+   */
+  public TemplatesVersionsResource versions() {
+    return versions;
   }
 
   /**

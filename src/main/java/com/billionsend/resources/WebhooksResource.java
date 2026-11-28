@@ -282,6 +282,36 @@ public final class WebhooksResource {
   }
 
   /**
+   * Send a test event to a webhook.
+   *
+   * <p>BillionSend extension. Posts a signed <code>email.sent</code> test event (<code>test:
+   * true</code>) to the endpoint now and answers with its outcome; the delivery is recorded like
+   * any other. Only ports 443 and 8443; ten test events a minute per team.
+   *
+   * <p><code>POST /webhooks/{id}/test</code>
+   *
+   * @param id the {@code id} path parameter
+   * @param options per-call options, or {@code null}
+   * @return the answer ({@code TestWebhookResponse})
+   * @throws BillionSendException when the call fails
+   */
+  public JsonNode test(String id, RequestOptions options) {
+    return transport.execute(Call.of("POST", "/webhooks/{id}/test").path("id", id), options);
+  }
+
+  /**
+   * Send a test event to a webhook.
+   *
+   * <p>Same as {@link #test(String, RequestOptions)} without the omitted arguments.
+   *
+   * @param id the {@code id} path parameter
+   * @return the answer
+   */
+  public JsonNode test(String id) {
+    return test(id, (RequestOptions) null);
+  }
+
+  /**
    * Rotate signing secret.
    *
    * <p>BillionSend extension. Mints a new signing secret (or takes the one in signing_secret) and

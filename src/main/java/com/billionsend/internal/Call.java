@@ -13,6 +13,8 @@ public final class Call {
   Map<String, ?> query = Collections.emptyMap();
   Object body;
   Map<String, ?> form;
+  byte[] raw;
+  String rawType;
   boolean idempotent;
   boolean batchValidation;
   boolean auth = true;
@@ -75,6 +77,19 @@ public final class Call {
    */
   public Call form(Map<String, ?> form) {
     this.form = form;
+    return this;
+  }
+
+  /**
+   * A request body that is the bytes of one file, sent as they are with this media type.
+   *
+   * @param content the bytes
+   * @param mediaType the media type, such as {@code message/rfc822}
+   * @return this call
+   */
+  public Call raw(byte[] content, String mediaType) {
+    this.raw = content;
+    this.rawType = mediaType;
     return this;
   }
 

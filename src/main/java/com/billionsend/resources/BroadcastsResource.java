@@ -586,4 +586,128 @@ public final class BroadcastsResource {
   public JsonNode cancel(String id) {
     return cancel(id, (RequestOptions) null);
   }
+
+  /**
+   * Pause a sending broadcast.
+   *
+   * <p>BillionSend extension. Stops a broadcast that is sending: rows not yet handed to SES wait,
+   * and <code>POST /broadcasts/{id}/resume</code> goes on. A broadcast that is not sending answers
+   * 400.
+   *
+   * <p><code>POST /broadcasts/{id}/pause</code>
+   *
+   * @param id the {@code id} path parameter
+   * @param options per-call options, or {@code null}
+   * @return the answer ({@code PauseBroadcastResponse})
+   * @throws BillionSendException when the call fails
+   */
+  public JsonNode pause(String id, RequestOptions options) {
+    return transport.execute(Call.of("POST", "/broadcasts/{id}/pause").path("id", id), options);
+  }
+
+  /**
+   * Pause a sending broadcast.
+   *
+   * <p>Same as {@link #pause(String, RequestOptions)} without the omitted arguments.
+   *
+   * @param id the {@code id} path parameter
+   * @return the answer
+   */
+  public JsonNode pause(String id) {
+    return pause(id, (RequestOptions) null);
+  }
+
+  /**
+   * Resume a paused broadcast.
+   *
+   * <p>BillionSend extension. Goes on with a broadcast the team paused or the bounce check stopped
+   * (which also lets go what a failed first-send review held). A pause BillionSend set is lifted
+   * only by BillionSend.
+   *
+   * <p><code>POST /broadcasts/{id}/resume</code>
+   *
+   * @param id the {@code id} path parameter
+   * @param options per-call options, or {@code null}
+   * @return the answer ({@code ResumeBroadcastResponse})
+   * @throws BillionSendException when the call fails
+   */
+  public JsonNode resume(String id, RequestOptions options) {
+    return transport.execute(Call.of("POST", "/broadcasts/{id}/resume").path("id", id), options);
+  }
+
+  /**
+   * Resume a paused broadcast.
+   *
+   * <p>Same as {@link #resume(String, RequestOptions)} without the omitted arguments.
+   *
+   * @param id the {@code id} path parameter
+   * @return the answer
+   */
+  public JsonNode resume(String id) {
+    return resume(id, (RequestOptions) null);
+  }
+
+  /**
+   * Withdraw a schedule.
+   *
+   * <p>BillionSend extension. Turns a scheduled broadcast back into a draft to edit it, and deletes
+   * the job that was waiting for its time. Only while its time has not come; a broadcast of a group
+   * changes only through its group.
+   *
+   * <p><code>POST /broadcasts/{id}/unschedule</code>
+   *
+   * @param id the {@code id} path parameter
+   * @param options per-call options, or {@code null}
+   * @return the answer ({@code UnscheduleBroadcastResponse})
+   * @throws BillionSendException when the call fails
+   */
+  public JsonNode unschedule(String id, RequestOptions options) {
+    return transport.execute(
+        Call.of("POST", "/broadcasts/{id}/unschedule")
+            .path("id", id),
+        options);
+  }
+
+  /**
+   * Withdraw a schedule.
+   *
+   * <p>Same as {@link #unschedule(String, RequestOptions)} without the omitted arguments.
+   *
+   * @param id the {@code id} path parameter
+   * @return the answer
+   */
+  public JsonNode unschedule(String id) {
+    return unschedule(id, (RequestOptions) null);
+  }
+
+  /**
+   * Send a test of a broadcast.
+   *
+   * <p>BillionSend extension. Sends the broadcast's current content, rendered the way the fan-out
+   * renders it (merge fields, preheader, the default unsubscribe footer), to the person behind the
+   * key or token, with the subject marked as a test. A real email through the plan's quota; a team
+   * may send ten tests an hour.
+   *
+   * <p><code>POST /broadcasts/{id}/test</code>
+   *
+   * @param id the {@code id} path parameter
+   * @param options per-call options, or {@code null}
+   * @return the answer ({@code TestBroadcastResponse})
+   * @throws BillionSendException when the call fails
+   */
+  public JsonNode test(String id, RequestOptions options) {
+    return transport.execute(Call.of("POST", "/broadcasts/{id}/test").path("id", id), options);
+  }
+
+  /**
+   * Send a test of a broadcast.
+   *
+   * <p>Same as {@link #test(String, RequestOptions)} without the omitted arguments.
+   *
+   * @param id the {@code id} path parameter
+   * @return the answer
+   */
+  public JsonNode test(String id) {
+    return test(id, (RequestOptions) null);
+  }
 }

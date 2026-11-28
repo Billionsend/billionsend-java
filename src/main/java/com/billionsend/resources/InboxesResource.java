@@ -22,10 +22,14 @@ public final class InboxesResource {
   private final InboxesCodesResource codes;
   private final InboxesDraftsResource drafts;
   private final InboxesEventsResource events;
+  private final InboxesFiltersResource filters;
+  private final InboxesForwardAddressesResource forwardAddresses;
   private final InboxesLabelsResource labels;
+  private final InboxesMessagesResource messages;
   private final InboxesQuarantineResource quarantine;
   private final InboxesSafetyResource safety;
   private final InboxesThreadsResource threads;
+  private final InboxesWebhookResource webhook;
 
   /**
    * Made by the client.
@@ -38,10 +42,14 @@ public final class InboxesResource {
     this.codes = new InboxesCodesResource(transport);
     this.drafts = new InboxesDraftsResource(transport);
     this.events = new InboxesEventsResource(transport);
+    this.filters = new InboxesFiltersResource(transport);
+    this.forwardAddresses = new InboxesForwardAddressesResource(transport);
     this.labels = new InboxesLabelsResource(transport);
+    this.messages = new InboxesMessagesResource(transport);
     this.quarantine = new InboxesQuarantineResource(transport);
     this.safety = new InboxesSafetyResource(transport);
     this.threads = new InboxesThreadsResource(transport);
+    this.webhook = new InboxesWebhookResource(transport);
   }
 
   /**
@@ -81,12 +89,39 @@ public final class InboxesResource {
   }
 
   /**
+   * <code>inboxes.filters</code> operations.
+   *
+   * @return the resource
+   */
+  public InboxesFiltersResource filters() {
+    return filters;
+  }
+
+  /**
+   * <code>inboxes.forwardAddresses</code> operations.
+   *
+   * @return the resource
+   */
+  public InboxesForwardAddressesResource forwardAddresses() {
+    return forwardAddresses;
+  }
+
+  /**
    * <code>inboxes.labels</code> operations.
    *
    * @return the resource
    */
   public InboxesLabelsResource labels() {
     return labels;
+  }
+
+  /**
+   * <code>inboxes.messages</code> operations.
+   *
+   * @return the resource
+   */
+  public InboxesMessagesResource messages() {
+    return messages;
   }
 
   /**
@@ -114,6 +149,15 @@ public final class InboxesResource {
    */
   public InboxesThreadsResource threads() {
     return threads;
+  }
+
+  /**
+   * <code>inboxes.webhook</code> operations.
+   *
+   * @return the resource
+   */
+  public InboxesWebhookResource webhook() {
+    return webhook;
   }
 
   /**
@@ -314,9 +358,10 @@ public final class InboxesResource {
   /**
    * Update an inbox.
    *
-   * <p>Its name or from_name; BillionSend extension: expires_in, a new lifetime counted from now.
-   * On a shared-domain inbox a new from_name is reviewed first (503 while that review is
-   * unavailable). Returns the full inbox.
+   * <p>Its name or from_name; BillionSend extensions: expires_in, a new lifetime counted from now,
+   * signature, added to everything the inbox sends, and deactivate_at, which stops the inbox taking
+   * and sending mail without deleting it. On a shared-domain inbox a new from_name is reviewed
+   * first (503 while that review is unavailable). Returns the full inbox.
    *
    * <p><code>PATCH /inboxes/{inbox_id}</code>
    *

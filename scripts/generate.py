@@ -120,6 +120,7 @@ class Operation:
     body: str | None = None  # None, "required" or "optional"
     body_schema: str = ""
     form_fields: list[str] = field(default_factory=list)  # set for a multipart/form-data body
+    raw_type: str = ""  # set for a body that is the bytes of one file, such as message/rfc822
     responses: list[str] = field(default_factory=list)
     idempotent: bool = False
     batch_validation: bool = False
@@ -159,6 +160,8 @@ def build_operations(spec: dict[str, Any]) -> list[Operation]:
                 raise SystemExit(f"{method.upper()} {path}: every operation needs its own operationId")
             seen.add(op_id)
             *group, name = op_id.split(".")
+            if name in JAVA_KEYWORDS:
+                name += "Value"  # inboxes.messages.import is importValue, like a path parameter's name
             o = Operation(
                 method=method.upper(),
                 path=path,
@@ -194,9 +197,16 @@ def build_operations(spec: dict[str, Any]) -> list[Operation]:
             body = op.get("requestBody")
             if body:
                 content = body.get("content", {})
-                if list(content) not in (["application/json"], ["multipart/form-data"]):
-                    raise SystemExit(f"{method.upper()} {path}: unsupported request body {list(content)}")
                 kind = list(content)[0]
+                if len(content) != 1:
+                    raise SystemExit(f"{method.upper()} {path}: unsupported request body {list(content)}")
+                if kind not in ("application/json", "multipart/form-data"):
+                    raw = resolve(spec, content[kind].get("schema", {}))
+                    if raw.get("type") != "string" or raw.get("format") != "binary":
+                        raise SystemExit(f"{method.upper()} {path}: unsupported request body {list(content)}")
+                    if body.get("required") is False:
+                        raise SystemExit(f"{method.upper()} {path}: a raw body must be required")
+                    o.raw_type = kind
                 o.body = "optional" if body.get("required") is False else "required"
                 o.body_schema = schema_name(content[kind].get("schema", {}))
                 if kind == "multipart/form-data":
@@ -245,6 +255,8 @@ def pieces_of(op: Operation, *, options_type: str = "RequestOptions", body: bool
     pieces = [Piece("path", "String", java, False) for _, java in op.path_params]
     if op.form_fields and body:
         pieces.append(Piece("form", "Map<String, ?>", "form", False))
+    elif op.raw_type and body:
+        pieces.append(Piece("raw", "byte[]", "body", False))
     elif op.body and body:
         pieces.append(Piece("body", "Object", "body", op.body == "optional"))
     if op.query:
@@ -304,6 +316,11 @@ def param_tags(op: Operation, pieces: list[Piece], options_doc: str) -> list[str
             tags.append(
                 f"@param body the request body{schema}: a {{@code Map}}, a {{@code JsonNode}} or any"
                 " object the JSON mapper can write" + (", or {@code null} for none" if p.optional else "")
+            )
+        elif p.kind == "raw":
+            tags.append(
+                f"@param body the bytes of the request, sent as {{@code {op.raw_type}}} (for an email,"
+                " the whole message with its headers)"
             )
         elif p.kind == "form":
             tags.append(
@@ -365,6 +382,8 @@ def render_operation(op: Operation, children: set[str]) -> list[str]:
             chain += [f'.path("{wire}", {java})' for wire, java in op.path_params]
             if op.form_fields:
                 chain.append(".form(form)")
+            elif op.raw_type:
+                chain.append(f'.raw(body, "{op.raw_type}")')
             elif op.body:
                 chain.append(".body(body)")
             if op.query:

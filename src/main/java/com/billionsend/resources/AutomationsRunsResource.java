@@ -222,4 +222,102 @@ public final class AutomationsRunsResource {
   public JsonNode cancel(String id, String runId) {
     return cancel(id, runId, (RequestOptions) null);
   }
+
+  /**
+   * Retry a run that failed on our side.
+   *
+   * <p>BillionSend extension. Retries one run that failed with an internal error: it goes on from
+   * where it stood and the steps it finished are not run again. A run that failed for any other
+   * reason, or is not failed, answers 409.
+   *
+   * <p><code>POST /automations/{id}/runs/{run_id}/retry</code>
+   *
+   * @param id the {@code id} path parameter
+   * @param runId the {@code run_id} path parameter
+   * @param options per-call options, or {@code null}
+   * @return the answer ({@code RetryAutomationRunResponse})
+   * @throws BillionSendException when the call fails
+   */
+  public JsonNode retry(String id, String runId, RequestOptions options) {
+    return transport.execute(
+        Call.of("POST", "/automations/{id}/runs/{run_id}/retry")
+            .path("id", id)
+            .path("run_id", runId),
+        options);
+  }
+
+  /**
+   * Retry a run that failed on our side.
+   *
+   * <p>Same as {@link #retry(String, String, RequestOptions)} without the omitted arguments.
+   *
+   * @param id the {@code id} path parameter
+   * @param runId the {@code run_id} path parameter
+   * @return the answer
+   */
+  public JsonNode retry(String id, String runId) {
+    return retry(id, runId, (RequestOptions) null);
+  }
+
+  /**
+   * Retry every run that failed on our side.
+   *
+   * <p>BillionSend extension. Retries every run of the automation that failed with an internal
+   * error within the last <code>days</code> (all of them without it), each from where it stood.
+   *
+   * <p><code>POST /automations/{id}/runs/retry-failed</code>
+   *
+   * @param id the {@code id} path parameter
+   * @param body the request body ({@code RetryFailedAutomationRunsRequest}): a {@code Map}, a
+   *     {@code JsonNode} or any object the JSON mapper can write, or {@code null} for none
+   * @param options per-call options, or {@code null}
+   * @return the answer ({@code RetryFailedAutomationRunsResponse})
+   * @throws BillionSendException when the call fails
+   */
+  public JsonNode retryFailed(String id, Object body, RequestOptions options) {
+    return transport.execute(
+        Call.of("POST", "/automations/{id}/runs/retry-failed")
+            .path("id", id)
+            .body(body),
+        options);
+  }
+
+  /**
+   * Retry every run that failed on our side.
+   *
+   * <p>Same as {@link #retryFailed(String, Object, RequestOptions)} without the omitted arguments.
+   *
+   * @param id the {@code id} path parameter
+   * @param body the request body ({@code RetryFailedAutomationRunsRequest}): a {@code Map}, a
+   *     {@code JsonNode} or any object the JSON mapper can write, or {@code null} for none
+   * @return the answer
+   */
+  public JsonNode retryFailed(String id, Object body) {
+    return retryFailed(id, body, (RequestOptions) null);
+  }
+
+  /**
+   * Retry every run that failed on our side.
+   *
+   * <p>Same as {@link #retryFailed(String, Object, RequestOptions)} without the omitted arguments.
+   *
+   * @param id the {@code id} path parameter
+   * @param options per-call options, or {@code null}
+   * @return the answer
+   */
+  public JsonNode retryFailed(String id, RequestOptions options) {
+    return retryFailed(id, (Object) null, options);
+  }
+
+  /**
+   * Retry every run that failed on our side.
+   *
+   * <p>Same as {@link #retryFailed(String, Object, RequestOptions)} without the omitted arguments.
+   *
+   * @param id the {@code id} path parameter
+   * @return the answer
+   */
+  public JsonNode retryFailed(String id) {
+    return retryFailed(id, (Object) null, (RequestOptions) null);
+  }
 }

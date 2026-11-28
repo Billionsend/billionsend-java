@@ -484,7 +484,11 @@ public final class ContractMock {
         violations.add(op.key + ": path parameter " + name + " missing");
         continue;
       }
-      List<String> errors = ContractSpec.validate(op.pointer + "/parameters/" + entry.getKey() + "/schema", TextNode.valueOf(value));
+      // A path segment is text: a number is read out of it as a query value is.
+      List<String> errors =
+          ContractSpec.validate(
+              op.pointer + "/parameters/" + entry.getKey() + "/schema",
+              coerce(value, entry.getValue().path("schema")));
       if (!errors.isEmpty()) {
         violations.add(op.key + ": path parameter " + name + ": " + errors);
       }
@@ -550,6 +554,15 @@ public final class ContractMock {
     }
     if (op.isMultipart()) {
       checkForm(op, hit);
+      return;
+    }
+    if (op.rawMediaType() != null) {
+      if (!op.rawMediaType().equals(hit.header("content-type"))) {
+        violations.add(op.key + ": content type " + hit.header("content-type"));
+      }
+      if (hit.body.isEmpty()) {
+        violations.add(op.key + ": missing the required body");
+      }
       return;
     }
     if (hit.body.isEmpty()) {

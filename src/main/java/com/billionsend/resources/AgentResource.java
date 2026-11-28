@@ -16,6 +16,7 @@ import com.fasterxml.jackson.databind.JsonNode;
  */
 public final class AgentResource {
   private final Transport transport;
+  private final AgentBillingResource billing;
 
   /**
    * Made by the client.
@@ -24,6 +25,16 @@ public final class AgentResource {
    */
   public AgentResource(Transport transport) {
     this.transport = transport;
+    this.billing = new AgentBillingResource(transport);
+  }
+
+  /**
+   * <code>agent.billing</code> operations.
+   *
+   * @return the resource
+   */
+  public AgentBillingResource billing() {
+    return billing;
   }
 
   /**

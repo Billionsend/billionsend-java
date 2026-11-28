@@ -448,4 +448,46 @@ public final class InboxesThreadsResource {
   public JsonNode delete(String inboxId, String threadId) {
     return delete(inboxId, threadId, (RequestOptions) null);
   }
+
+  /**
+   * Assign a thread.
+   *
+   * <p>BillionSend extension: gives the thread to a member of the team (<code>user_id</code>, as
+   * <code>GET /team/members</code> lists them), or to nobody with <code>user_id: null</code>. Any
+   * member's team key may.
+   *
+   * <p><code>PUT /inboxes/{inbox_id}/threads/{thread_id}/assignee</code>
+   *
+   * @param inboxId the {@code inbox_id} path parameter
+   * @param threadId the {@code thread_id} path parameter
+   * @param body the request body ({@code AssignThreadRequest}): a {@code Map}, a {@code JsonNode}
+   *     or any object the JSON mapper can write
+   * @param options per-call options, or {@code null}
+   * @return the answer ({@code AssignThreadResponse})
+   * @throws BillionSendException when the call fails
+   */
+  public JsonNode assign(String inboxId, String threadId, Object body, RequestOptions options) {
+    return transport.execute(
+        Call.of("PUT", "/inboxes/{inbox_id}/threads/{thread_id}/assignee")
+            .path("inbox_id", inboxId)
+            .path("thread_id", threadId)
+            .body(body),
+        options);
+  }
+
+  /**
+   * Assign a thread.
+   *
+   * <p>Same as {@link #assign(String, String, Object, RequestOptions)} without the omitted
+   * arguments.
+   *
+   * @param inboxId the {@code inbox_id} path parameter
+   * @param threadId the {@code thread_id} path parameter
+   * @param body the request body ({@code AssignThreadRequest}): a {@code Map}, a {@code JsonNode}
+   *     or any object the JSON mapper can write
+   * @return the answer
+   */
+  public JsonNode assign(String inboxId, String threadId, Object body) {
+    return assign(inboxId, threadId, body, (RequestOptions) null);
+  }
 }

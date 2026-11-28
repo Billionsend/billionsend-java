@@ -30,8 +30,15 @@ public final class InboxesAgentResource {
    * Get agent settings.
    *
    * <p>The instructions, tone and allowed actions saved for this inbox's agent; empty until a first
-   * update. BillionSend stores these settings and runs no agent of its own: your own agent reads
-   * them (an inbox-scoped key can read its inbox's) and acts on the inbox through the API or MCP.
+   * update. With actions switched on, the inbox's built-in agent reads each message delivered into
+   * it (not spam, not held, not marked suspicious) and, under these instructions and tone, does
+   * only those actions: draft a reply or a forward, put existing labels on the thread, give it to a
+   * team member, or file it under spam, archive or trash. It never sends: a draft waits for a
+   * person or your own agent, which can also read these settings (an inbox-scoped key can read its
+   * inbox's). A forward draft goes only to team members, owner addresses or addresses written in
+   * the instructions. Turns are capped per inbox and per team each UTC day by plan; past a cap the
+   * message stays as it arrived. Every action is in the inbox activity as the agent, and a webhook
+   * it causes carries <code>source: agent</code>.
    *
    * <p><code>GET /inboxes/{inbox_id}/agent</code>
    *
@@ -64,9 +71,16 @@ public final class InboxesAgentResource {
    *
    * <p>Saves the instructions, tone and allowed actions of this inbox's agent. Send at least one
    * field; a field left out keeps its value, <code>null</code> clears instructions or tone, and
-   * <code>actions</code> replaces the list. BillionSend stores these settings and runs no agent of
-   * its own: your own agent reads them (an inbox-scoped key can read its inbox's) and acts on the
-   * inbox through the API or MCP. Needs a developer role; an inbox-scoped key cannot change them.
+   * <code>actions</code> replaces the list. With actions switched on, the inbox's built-in agent
+   * reads each message delivered into it (not spam, not held, not marked suspicious) and, under
+   * these instructions and tone, does only those actions: draft a reply or a forward, put existing
+   * labels on the thread, give it to a team member, or file it under spam, archive or trash. It
+   * never sends: a draft waits for a person or your own agent, which can also read these settings
+   * (an inbox-scoped key can read its inbox's). A forward draft goes only to team members, owner
+   * addresses or addresses written in the instructions. Turns are capped per inbox and per team
+   * each UTC day by plan; past a cap the message stays as it arrived. Every action is in the inbox
+   * activity as the agent, and a webhook it causes carries <code>source: agent</code>. Needs a
+   * developer role; an inbox-scoped key cannot change them.
    *
    * <p><code>PATCH /inboxes/{inbox_id}/agent</code>
    *

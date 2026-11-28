@@ -18,6 +18,7 @@ import java.util.Map;
  */
 public final class EventsResource {
   private final Transport transport;
+  private final EventsInboxResource inbox;
 
   /**
    * Made by the client.
@@ -26,6 +27,16 @@ public final class EventsResource {
    */
   public EventsResource(Transport transport) {
     this.transport = transport;
+    this.inbox = new EventsInboxResource(transport);
+  }
+
+  /**
+   * <code>events.inbox</code> operations.
+   *
+   * @return the resource
+   */
+  public EventsInboxResource inbox() {
+    return inbox;
   }
 
   /**

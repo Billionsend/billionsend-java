@@ -182,6 +182,9 @@ public final class Transport {
         throw new IllegalArgumentException("The request body cannot be written as JSON", e);
       }
       h.put("content-type", "application/json");
+    } else if (call.raw != null) {
+      body = call.raw;
+      h.put("content-type", call.rawType);
     } else if (call.form != null) {
       Multipart multipart = Multipart.of(call.form);
       body = multipart.body;

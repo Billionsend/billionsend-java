@@ -22,6 +22,7 @@ public final class ContactsResource {
   private final ContactsImportsResource imports;
   private final ContactsSegmentsResource segments;
   private final ContactsTopicsResource topics;
+  private final ContactsUnreachableResource unreachable;
 
   /**
    * Made by the client.
@@ -34,6 +35,7 @@ public final class ContactsResource {
     this.imports = new ContactsImportsResource(transport);
     this.segments = new ContactsSegmentsResource(transport);
     this.topics = new ContactsTopicsResource(transport);
+    this.unreachable = new ContactsUnreachableResource(transport);
   }
 
   /**
@@ -70,6 +72,15 @@ public final class ContactsResource {
    */
   public ContactsTopicsResource topics() {
     return topics;
+  }
+
+  /**
+   * <code>contacts.unreachable</code> operations.
+   *
+   * @return the resource
+   */
+  public ContactsUnreachableResource unreachable() {
+    return unreachable;
   }
 
   /**

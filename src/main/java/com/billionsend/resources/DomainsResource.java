@@ -19,6 +19,7 @@ import java.util.Map;
 public final class DomainsResource {
   private final Transport transport;
   private final DomainsClaimsResource claims;
+  private final DomainsForgeResource forge;
   private final DomainsUnsubscribePageResource unsubscribePage;
 
   /**
@@ -29,6 +30,7 @@ public final class DomainsResource {
   public DomainsResource(Transport transport) {
     this.transport = transport;
     this.claims = new DomainsClaimsResource(transport);
+    this.forge = new DomainsForgeResource(transport);
     this.unsubscribePage = new DomainsUnsubscribePageResource(transport);
   }
 
@@ -39,6 +41,15 @@ public final class DomainsResource {
    */
   public DomainsClaimsResource claims() {
     return claims;
+  }
+
+  /**
+   * <code>domains.forge</code> operations.
+   *
+   * @return the resource
+   */
+  public DomainsForgeResource forge() {
+    return forge;
   }
 
   /**
@@ -294,28 +305,97 @@ public final class DomainsResource {
   }
 
   /**
-   * Verify a domain.
+   * Set up the domain's DNS in one step.
    *
-   * <p><code>POST /domains/{id}/verify</code>
+   * <p>BillionSend extension: finds the DNS provider the domain's zone is on (Domain Connect) and,
+   * when it applies BillionSend's records, returns the link to its confirmation page; the provider
+   * writes the DKIM, MAIL FROM and, when the domain receives, MX records once the person confirms
+   * there. When it can't (the provider offers no Domain Connect, hasn't taken BillionSend's
+   * template, or can't be reached), supported is false and the records of GET /domains/{id} are
+   * added by hand as before. Nothing is written by this call, and DMARC is never part of it.
+   *
+   * <p><code>GET /domains/{id}/connect</code>
    *
    * @param id the {@code id} path parameter
    * @param options per-call options, or {@code null}
-   * @return the answer ({@code GetDomainResponse})
+   * @return the answer ({@code DomainConnectResponse})
    * @throws BillionSendException when the call fails
    */
-  public JsonNode verify(String id, RequestOptions options) {
-    return transport.execute(Call.of("POST", "/domains/{id}/verify").path("id", id), options);
+  public JsonNode connect(String id, RequestOptions options) {
+    return transport.execute(Call.of("GET", "/domains/{id}/connect").path("id", id), options);
+  }
+
+  /**
+   * Set up the domain's DNS in one step.
+   *
+   * <p>Same as {@link #connect(String, RequestOptions)} without the omitted arguments.
+   *
+   * @param id the {@code id} path parameter
+   * @return the answer
+   */
+  public JsonNode connect(String id) {
+    return connect(id, (RequestOptions) null);
   }
 
   /**
    * Verify a domain.
    *
-   * <p>Same as {@link #verify(String, RequestOptions)} without the omitted arguments.
+   * <p>The body is optional. <code>{ "scope": ["forge"] }</code> asks to check only the Forge
+   * records; no domain has Forge enabled, so it answers 409 forge_not_enabled.
+   *
+   * <p><code>POST /domains/{id}/verify</code>
+   *
+   * @param id the {@code id} path parameter
+   * @param body the request body ({@code VerifyDomainRequest}): a {@code Map}, a {@code JsonNode}
+   *     or any object the JSON mapper can write, or {@code null} for none
+   * @param options per-call options, or {@code null}
+   * @return the answer ({@code GetDomainResponse})
+   * @throws BillionSendException when the call fails
+   */
+  public JsonNode verify(String id, Object body, RequestOptions options) {
+    return transport.execute(
+        Call.of("POST", "/domains/{id}/verify")
+            .path("id", id)
+            .body(body),
+        options);
+  }
+
+  /**
+   * Verify a domain.
+   *
+   * <p>Same as {@link #verify(String, Object, RequestOptions)} without the omitted arguments.
+   *
+   * @param id the {@code id} path parameter
+   * @param body the request body ({@code VerifyDomainRequest}): a {@code Map}, a {@code JsonNode}
+   *     or any object the JSON mapper can write, or {@code null} for none
+   * @return the answer
+   */
+  public JsonNode verify(String id, Object body) {
+    return verify(id, body, (RequestOptions) null);
+  }
+
+  /**
+   * Verify a domain.
+   *
+   * <p>Same as {@link #verify(String, Object, RequestOptions)} without the omitted arguments.
+   *
+   * @param id the {@code id} path parameter
+   * @param options per-call options, or {@code null}
+   * @return the answer
+   */
+  public JsonNode verify(String id, RequestOptions options) {
+    return verify(id, (Object) null, options);
+  }
+
+  /**
+   * Verify a domain.
+   *
+   * <p>Same as {@link #verify(String, Object, RequestOptions)} without the omitted arguments.
    *
    * @param id the {@code id} path parameter
    * @return the answer
    */
   public JsonNode verify(String id) {
-    return verify(id, (RequestOptions) null);
+    return verify(id, (Object) null, (RequestOptions) null);
   }
 }

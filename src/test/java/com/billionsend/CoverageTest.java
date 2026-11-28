@@ -40,6 +40,10 @@ class CoverageTest extends MockTestBase {
           "subject", "Hi",
           "html", "<p>Hi</p>");
 
+  static final byte[] EML =
+      "From: ana@example.com\r\nTo: support@example.com\r\nSubject: Hello\r\n\r\nHi\r\n"
+          .getBytes(StandardCharsets.US_ASCII);
+
   static final Map<String, Object> LOGO =
       Map.of("file", FileUpload.of(new byte[] {(byte) 0x89, 'P', 'N', 'G', '\r', '\n', 0x1a, '\n', 0, (byte) 0xff}));
 
@@ -283,6 +287,56 @@ class CoverageTest extends MockTestBase {
     calls.put("POST /webhooks/{id}/events/{event_id}/replay", bs -> bs.webhooks().events().replay(ID, ID2));
     calls.put("GET /webhooks/{id}/events/{event_id}/attempts", bs -> bs.webhooks().events().attempts().list(ID, ID2));
     calls.put("PATCH /inboxes/{inbox_id}/agent", bs -> bs.inboxes().agent().update(INBOX, sampleBody("PATCH /inboxes/{inbox_id}/agent")));
+    calls.put("POST /agent/billing/cancel", bs -> bs.agent().billing().cancel(sampleBody("POST /agent/billing/cancel")));
+    calls.put("GET /agent/billing", bs -> bs.agent().billing().get());
+    calls.put("POST /agent/billing/invoice", bs -> bs.agent().billing().payInvoice());
+    calls.put("POST /agent/billing/plan", bs -> bs.agent().billing().subscribe(sampleBody("POST /agent/billing/plan")));
+    calls.put("POST /automations/{id}/runs/{run_id}/retry", bs -> bs.automations().runs().retry(ID, ID2));
+    calls.put("POST /automations/{id}/runs/retry-failed", bs -> bs.automations().runs().retryFailed(ID, sampleBody("POST /automations/{id}/runs/retry-failed")));
+    calls.put("PUT /billing/addons", bs -> bs.billing().addons().set(sampleBody("PUT /billing/addons")));
+    calls.put("GET /billing", bs -> bs.billing().get());
+    calls.put("GET /billing/invoices", bs -> bs.billing().invoices().list(Map.of("limit", 2)));
+    calls.put("PUT /billing/overage", bs -> bs.billing().overage().set(sampleBody("PUT /billing/overage")));
+    calls.put("POST /billing/plan", bs -> bs.billing().plan().change(sampleBody("POST /billing/plan")));
+    calls.put("GET /billing/plans", bs -> bs.billing().plans().list());
+    calls.put("POST /billing/portal", bs -> bs.billing().portal().create());
+    calls.put("POST /billing/cancel", bs -> bs.billing().subscription().cancel());
+    calls.put("POST /billing/resume", bs -> bs.billing().subscription().resume());
+    calls.put("POST /broadcasts/{id}/pause", bs -> bs.broadcasts().pause(ID));
+    calls.put("POST /broadcasts/{id}/resume", bs -> bs.broadcasts().resume(ID));
+    calls.put("POST /broadcasts/{id}/test", bs -> bs.broadcasts().test(ID));
+    calls.put("POST /broadcasts/{id}/unschedule", bs -> bs.broadcasts().unschedule(ID));
+    calls.put("POST /contacts/unreachable/delete", bs -> bs.contacts().unreachable().remove());
+    calls.put("GET /domains/{id}/connect", bs -> bs.domains().connect(ID));
+    calls.put("POST /domains/{id}/forge", bs -> bs.domains().forge().enable(ID, sampleBody("POST /domains/{id}/forge")));
+    calls.put("POST /events/inbox/{id}/replay", bs -> bs.events().inbox().replay(ID));
+    calls.put("POST /events/inbox/replay-dead", bs -> bs.events().inbox().replayDead());
+    calls.put("POST /exports", bs -> bs.exports().create(sampleBody("POST /exports")));
+    calls.put("GET /exports/{id}", bs -> bs.exports().get(ID));
+    calls.put("PUT /inboxes/{inbox_id}/filters", bs -> bs.inboxes().filters().set(INBOX, sampleBody("PUT /inboxes/{inbox_id}/filters")));
+    calls.put("POST /inboxes/{inbox_id}/forward-addresses", bs -> bs.inboxes().forwardAddresses().create(INBOX, sampleBody("POST /inboxes/{inbox_id}/forward-addresses")));
+    calls.put("DELETE /inboxes/{inbox_id}/forward-addresses/{address_id}", bs -> bs.inboxes().forwardAddresses().delete(INBOX, ID));
+    calls.put("GET /inboxes/{inbox_id}/forward-addresses", bs -> bs.inboxes().forwardAddresses().list(INBOX));
+    calls.put("POST /inboxes/{inbox_id}/forward-addresses/{address_id}/confirmation", bs -> bs.inboxes().forwardAddresses().sendConfirmation(INBOX, ID));
+    calls.put("POST /inboxes/{inbox_id}/messages/import", bs -> bs.inboxes().messages().importValue(INBOX, EML, Map.of("received_at", "2026-01-01T00:00:00Z", "read", true)));
+    calls.put("PUT /inboxes/{inbox_id}/threads/{thread_id}/assignee", bs -> bs.inboxes().threads().assign(INBOX, ID, sampleBody("PUT /inboxes/{inbox_id}/threads/{thread_id}/assignee")));
+    calls.put("PUT /inboxes/{inbox_id}/webhook", bs -> bs.inboxes().webhook().set(INBOX, sampleBody("PUT /inboxes/{inbox_id}/webhook")));
+    calls.put("POST /notifications/addresses", bs -> bs.notifications().addresses().add(sampleBody("POST /notifications/addresses")));
+    calls.put("DELETE /notifications/addresses/{id}", bs -> bs.notifications().addresses().remove(ID));
+    calls.put("POST /notifications/addresses/{id}/send-again", bs -> bs.notifications().addresses().sendAgain(ID));
+    calls.put("GET /notifications", bs -> bs.notifications().get());
+    calls.put("PUT /notifications/preferences", bs -> bs.notifications().preferences().set(sampleBody("PUT /notifications/preferences")));
+    calls.put("GET /team", bs -> bs.team().get());
+    calls.put("PATCH /team", bs -> bs.team().update(sampleBody("PATCH /team")));
+    calls.put("POST /team/invitations", bs -> bs.team().invitations().create(sampleBody("POST /team/invitations")));
+    calls.put("GET /team/invitations", bs -> bs.team().invitations().list());
+    calls.put("DELETE /team/invitations/{id}", bs -> bs.team().invitations().revoke(ID));
+    calls.put("POST /team/invitations/{id}/send-again", bs -> bs.team().invitations().sendAgain(ID));
+    calls.put("GET /team/members", bs -> bs.team().members().list());
+    calls.put("DELETE /team/members/{user_id}", bs -> bs.team().members().remove(ID));
+    calls.put("PATCH /team/members/{user_id}", bs -> bs.team().members().update(ID, sampleBody("PATCH /team/members/{user_id}")));
+    calls.put("POST /templates/{id}/versions/{version}/restore", bs -> bs.templates().versions().restore(ID, "3"));
+    calls.put("POST /webhooks/{id}/test", bs -> bs.webhooks().test(ID));
     return calls;
   }
 
@@ -290,7 +344,7 @@ class CoverageTest extends MockTestBase {
   void hasExactlyOneCallPerOperationInTheSnapshot() {
     Set<String> table = new TreeSet<>(CALLS.keySet());
     Set<String> spec = new TreeSet<>(ContractSpec.OPERATIONS.keySet());
-    assertEquals(193, spec.size(), "operations in the snapshot");
+    assertEquals(243, spec.size(), "operations in the snapshot");
     assertEquals(
         List.of(),
         spec.stream().filter(k -> !table.contains(k)).collect(Collectors.toList()),
@@ -337,6 +391,9 @@ class CoverageTest extends MockTestBase {
     for (ContractSpec.Operation op : ContractSpec.OPERATIONS.values()) {
       List<String> path = new ArrayList<>(List.of(op.operationId().split("\\.")));
       String method = path.remove(path.size() - 1);
+      if (method.equals("import")) {
+        method = "importValue"; // import is a Java keyword
+      }
       Object owner = owner(client, path);
       if (isGroup(owner, method)) {
         // emails.metrics is also the group of emails.metrics.links: it is metrics().get().

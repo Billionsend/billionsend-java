@@ -2,7 +2,7 @@
 
 The official Java client for the [BillionSend](https://billionsend.com) email API: send email, run inboxes for people and agents, stream inbox events, verify webhooks, and manage domains, contacts and broadcasts.
 
-- Every API operation (193), generated from the BillionSend OpenAPI document and named after its `operationId`.
+- Every API operation (243), generated from the BillionSend OpenAPI document and named after its `operationId`.
 - Answers as Jackson `JsonNode` trees; failures as unchecked exceptions you can tell apart by class.
 - Safe sends: every send carries an `Idempotency-Key`, so retries after a timeout never send twice.
 - Iterables for every cursor list and for live inbox events, with automatic resume.
