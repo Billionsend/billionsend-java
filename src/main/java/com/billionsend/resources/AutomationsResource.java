@@ -308,30 +308,64 @@ public final class AutomationsResource {
   /**
    * Stop an automation.
    *
-   * <p>Sets the automation to disabled: no new runs start; runs already going finish. Stopping a
-   * stopped automation answers the same.
+   * <p>Sets the automation to disabled: no new runs start; runs already going finish, unless
+   * cancel_runs cancels them. Stopping a stopped automation answers the same, and with cancel_runs
+   * cancels what is still going, so a call cut short can be repeated.
    *
    * <p><code>POST /automations/{id}/stop</code>
    *
    * @param id the {@code id} path parameter
+   * @param body the request body ({@code StopAutomationRequest}): a {@code Map}, a {@code JsonNode}
+   *     or any object the JSON mapper can write, or {@code null} for none
    * @param options per-call options, or {@code null}
    * @return the answer ({@code StopAutomationResponse})
    * @throws BillionSendException when the call fails
    */
-  public JsonNode stop(String id, RequestOptions options) {
-    return transport.execute(Call.of("POST", "/automations/{id}/stop").path("id", id), options);
+  public JsonNode stop(String id, Object body, RequestOptions options) {
+    return transport.execute(
+        Call.of("POST", "/automations/{id}/stop")
+            .path("id", id)
+            .body(body),
+        options);
   }
 
   /**
    * Stop an automation.
    *
-   * <p>Same as {@link #stop(String, RequestOptions)} without the omitted arguments.
+   * <p>Same as {@link #stop(String, Object, RequestOptions)} without the omitted arguments.
+   *
+   * @param id the {@code id} path parameter
+   * @param body the request body ({@code StopAutomationRequest}): a {@code Map}, a {@code JsonNode}
+   *     or any object the JSON mapper can write, or {@code null} for none
+   * @return the answer
+   */
+  public JsonNode stop(String id, Object body) {
+    return stop(id, body, (RequestOptions) null);
+  }
+
+  /**
+   * Stop an automation.
+   *
+   * <p>Same as {@link #stop(String, Object, RequestOptions)} without the omitted arguments.
+   *
+   * @param id the {@code id} path parameter
+   * @param options per-call options, or {@code null}
+   * @return the answer
+   */
+  public JsonNode stop(String id, RequestOptions options) {
+    return stop(id, (Object) null, options);
+  }
+
+  /**
+   * Stop an automation.
+   *
+   * <p>Same as {@link #stop(String, Object, RequestOptions)} without the omitted arguments.
    *
    * @param id the {@code id} path parameter
    * @return the answer
    */
   public JsonNode stop(String id) {
-    return stop(id, (RequestOptions) null);
+    return stop(id, (Object) null, (RequestOptions) null);
   }
 
   /**

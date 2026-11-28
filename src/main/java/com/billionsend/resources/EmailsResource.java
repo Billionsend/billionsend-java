@@ -329,6 +329,12 @@ public final class EmailsResource {
   /**
    * Delete an email.
    *
+   * <p>Deletes the email with its events, stored content and share links; an email that has not
+   * gone out also gives its volume back. An email that went out less than 7 days ago answers
+   * <code>409 email_recently_sent</code>, because bounce and complaint reports still arrive for it;
+   * the days count from the moment it was handed over for sending, whatever came of it, and the
+   * message names the earliest time it can be deleted. BillionSend extension.
+   *
    * <p><code>DELETE /emails/{id}</code>
    *
    * @param id the {@code id} path parameter

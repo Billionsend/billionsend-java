@@ -3,10 +3,12 @@
 package com.billionsend.resources;
 
 import com.billionsend.BillionSendException;
+import com.billionsend.CursorIterable;
 import com.billionsend.RequestOptions;
 import com.billionsend.internal.Call;
 import com.billionsend.internal.Transport;
 import com.fasterxml.jackson.databind.JsonNode;
+import java.util.Map;
 
 /**
  * Operations on contacts topics: <code>client.contacts().topics()</code>.
@@ -29,27 +31,124 @@ public final class ContactsTopicsResource {
   /**
    * List contact topics.
    *
+   * <p>Newest first, with cursor pagination: <code>after</code> takes the last id of a page and
+   * pages toward older items, <code>before</code> takes the first id and pages back toward newer
+   * ones.
+   *
    * <p><code>GET /contacts/{id}/topics</code>
    *
    * @param id the {@code id} path parameter
+   * @param query the query parameters, {@code null} values left out: {@code limit}, {@code after},
+   *     {@code before}
    * @param options per-call options, or {@code null}
    * @return the answer ({@code ListContactTopicsResponse})
    * @throws BillionSendException when the call fails
    */
-  public JsonNode list(String id, RequestOptions options) {
-    return transport.execute(Call.of("GET", "/contacts/{id}/topics").path("id", id), options);
+  public JsonNode list(String id, Map<String, ?> query, RequestOptions options) {
+    return transport.execute(
+        Call.of("GET", "/contacts/{id}/topics")
+            .path("id", id)
+            .query(query),
+        options);
   }
 
   /**
    * List contact topics.
    *
-   * <p>Same as {@link #list(String, RequestOptions)} without the omitted arguments.
+   * <p>Same as {@link #list(String, Map, RequestOptions)} without the omitted arguments.
+   *
+   * @param id the {@code id} path parameter
+   * @param query the query parameters, {@code null} values left out: {@code limit}, {@code after},
+   *     {@code before}
+   * @return the answer
+   */
+  public JsonNode list(String id, Map<String, ?> query) {
+    return list(id, query, (RequestOptions) null);
+  }
+
+  /**
+   * List contact topics.
+   *
+   * <p>Same as {@link #list(String, Map, RequestOptions)} without the omitted arguments.
+   *
+   * @param id the {@code id} path parameter
+   * @param options per-call options, or {@code null}
+   * @return the answer
+   */
+  public JsonNode list(String id, RequestOptions options) {
+    return list(id, (Map<String, ?>) null, options);
+  }
+
+  /**
+   * List contact topics.
+   *
+   * <p>Same as {@link #list(String, Map, RequestOptions)} without the omitted arguments.
    *
    * @param id the {@code id} path parameter
    * @return the answer
    */
   public JsonNode list(String id) {
-    return list(id, (RequestOptions) null);
+    return list(id, (Map<String, ?>) null, (RequestOptions) null);
+  }
+
+  /**
+   * Every item of {@link #list(String, Map, RequestOptions)}, fetching pages as the loop asks for
+   * them.
+   *
+   * <p>Walks in the list's own order from <code>after</code> (or the first page) on; start with
+   * <code>before</code> instead to walk the other way. A failed page is thrown as its {@link
+   * BillionSendException}.
+   *
+   * @param id the {@code id} path parameter
+   * @param query the query parameters, {@code null} values left out: {@code limit}, {@code after},
+   *     {@code before}
+   * @param options per-call options for every page, or {@code null}
+   * @return the items, fetched as the loop asks for them
+   */
+  public CursorIterable listAll(String id, Map<String, ?> query, RequestOptions options) {
+    return new CursorIterable(page -> list(id, page, options), query);
+  }
+
+  /**
+   * Every item of {@link #list(String, Map, RequestOptions)}, fetching pages as the loop asks for
+   * them.
+   *
+   * <p>Same as {@link #listAll(String, Map, RequestOptions)} without the omitted arguments.
+   *
+   * @param id the {@code id} path parameter
+   * @param query the query parameters, {@code null} values left out: {@code limit}, {@code after},
+   *     {@code before}
+   * @return the items, fetched as the loop asks for them
+   */
+  public CursorIterable listAll(String id, Map<String, ?> query) {
+    return listAll(id, query, (RequestOptions) null);
+  }
+
+  /**
+   * Every item of {@link #list(String, Map, RequestOptions)}, fetching pages as the loop asks for
+   * them.
+   *
+   * <p>Same as {@link #listAll(String, Map, RequestOptions)} without the omitted arguments.
+   *
+   * @param id the {@code id} path parameter
+   * @param options per-call options for every page, or {@code null}
+   * @return the items, fetched as the loop asks for them
+   */
+  public CursorIterable listAll(String id, RequestOptions options) {
+    return listAll(id, (Map<String, ?>) null, options);
+  }
+
+  /**
+   * Every item of {@link #list(String, Map, RequestOptions)}, fetching pages as the loop asks for
+   * them.
+   *
+   * <p>Same as {@link #listAll(String, Map, RequestOptions)} without the omitted arguments.
+   *
+   * @param id the {@code id} path parameter
+   * @return the items, fetched as the loop asks for them
+   */
+  public CursorIterable listAll(String id) {
+    return listAll(id, (Map<String, ?>) null, (RequestOptions) null);
   }
 
   /**

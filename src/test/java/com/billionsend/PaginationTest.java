@@ -39,6 +39,16 @@ class PaginationTest extends MockTestBase {
   }
 
   @Test
+  void walksBroadcastGroupsAndTopicsLikeAnyOtherList() {
+    mock.reply("GET /broadcast-groups", 200, ContractMock.page(List.of("g1", "g2"), true));
+    mock.reply("GET /broadcast-groups", 200, ContractMock.page(List.of("g3"), false));
+    assertEquals(List.of("g1", "g2", "g3"), ids(client().broadcastGroups().listAll(Map.of("limit", 2))));
+    assertEquals("g2", mock.hitsFor("GET /broadcast-groups").get(1).query("after"));
+    mock.reply("GET /topics", 200, ContractMock.page(List.of("t1"), false));
+    assertEquals(List.of("t1"), ids(client().topics().listAll(Map.of("limit", 1))));
+  }
+
+  @Test
   void walksBackwardWithBeforeTheFirstIdWhenStartedWithBefore() {
     mock.reply("GET /emails", 200, ContractMock.page(List.of("e5", "e6"), true));
     mock.reply("GET /emails", 200, ContractMock.page(List.of("e7"), false));

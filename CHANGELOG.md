@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.3.0 (2026-11-28)
+
+The OpenAPI snapshot follows the published document of 27 November 2026 (193 operations, 7 added).
+
+- New resource `broadcastGroups()`, one send from several sending domains: `create`, `list` (with `listAll`), `get`, `update`, `remove`, `send` and `cancel`. A group holds a broadcast per domain with the same content; each contact is mailed from one of the domains and keeps it. A broadcast that belongs to a group answers `group_id` and is changed, sent and deleted only through the group.
+- `automations().stop(id, body)` takes an optional body: `cancel_runs: true` also cancels the runs already going. `stop(id)` is unchanged.
+- `topics().list` and `contacts().topics().list` take the cursor query (`limit`, `after`, `before`) and have a `listAll`.
+- Broadcasts answer `audience_id`, the older name of `segment_id`, and `create` / `update` accept it as an alias (both with different values answers 422).
+- Emails answer `topic_id` (lists and `get`), `message_id` (lists) and the `tags` set when they were sent (`get`).
+- Domains: `region` is one of `us-east-2`, `ap-southeast-1` or `eu-west-3` and is answered on every read; `custom_return_path` is at most 48 characters; `tls` is not supported and answers 422.
+
 ## 0.2.0 (2026-11-26)
 
 The OpenAPI snapshot follows the published document (186 operations; it was the one of 17 November 2026, with 139), and every operation has a method.

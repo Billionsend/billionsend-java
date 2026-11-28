@@ -91,6 +91,28 @@ class ResourcesTest extends MockTestBase {
   }
 
   @Test
+  void stopsAnAutomationWithOrWithoutCancelingItsRuns() {
+    client().automations().stop(ID);
+    client().automations().stop(ID, Map.of("cancel_runs", true));
+    List<ContractMock.Hit> hits = mock.hitsFor("POST /automations/{id}/stop");
+    assertEquals("", hits.get(0).body);
+    assertTrue(hits.get(1).json().get("cancel_runs").asBoolean());
+  }
+
+  @Test
+  void runsABroadcastGroupFromCreateToRemove() {
+    client().broadcastGroups().create(sampleBody("POST /broadcast-groups"));
+    client().broadcastGroups().send(ID);
+    client().broadcastGroups().send(ID, Map.of("scheduled_at", "in 1 hour"));
+    client().broadcastGroups().cancel(ID);
+    client().broadcastGroups().remove(ID);
+    assertEquals("", mock.hitsFor("POST /broadcast-groups/{id}/send").get(0).body);
+    assertEquals("in 1 hour", mock.hitsFor("POST /broadcast-groups/{id}/send").get(1).json().get("scheduled_at").asText());
+    assertEquals(1, mock.hitsFor("POST /broadcast-groups/{id}/cancel").size());
+    assertEquals(1, mock.hitsFor("DELETE /broadcast-groups/{id}").size());
+  }
+
+  @Test
   void reachesTheOperationThatIsAlsoAGroupAsItsGet() {
     client().emails().metrics().get(Map.of("granularity", "weekly"));
     client().emails().metrics().clients(Map.of("start_date", "2026-11-01"));

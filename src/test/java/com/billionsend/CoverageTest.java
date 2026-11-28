@@ -271,6 +271,13 @@ class CoverageTest extends MockTestBase {
     calls.put("GET /emails/{email_id}/attachments/{id}", bs -> bs.emails().attachments().get(ID, ID2));
     calls.put("GET /broadcasts/{id}/recipients", bs -> bs.broadcasts().recipients(ID, Map.of("type", "bounced", "bounce_type", "permanent")));
     calls.put("GET /broadcasts/{id}/clicked-links", bs -> bs.broadcasts().clickedLinks(ID));
+    calls.put("POST /broadcast-groups", bs -> bs.broadcastGroups().create(sampleBody("POST /broadcast-groups")));
+    calls.put("GET /broadcast-groups", bs -> bs.broadcastGroups().list(Map.of("limit", 2)));
+    calls.put("GET /broadcast-groups/{id}", bs -> bs.broadcastGroups().get(ID));
+    calls.put("PATCH /broadcast-groups/{id}", bs -> bs.broadcastGroups().update(ID, sampleBody("PATCH /broadcast-groups/{id}")));
+    calls.put("DELETE /broadcast-groups/{id}", bs -> bs.broadcastGroups().remove(ID));
+    calls.put("POST /broadcast-groups/{id}/send", bs -> bs.broadcastGroups().send(ID, sampleBody("POST /broadcast-groups/{id}/send")));
+    calls.put("POST /broadcast-groups/{id}/cancel", bs -> bs.broadcastGroups().cancel(ID));
     calls.put("GET /webhooks/{id}/events", bs -> bs.webhooks().events().list(ID));
     calls.put("GET /webhooks/{id}/events/{event_id}", bs -> bs.webhooks().events().get(ID, ID2));
     calls.put("POST /webhooks/{id}/events/{event_id}/replay", bs -> bs.webhooks().events().replay(ID, ID2));
@@ -283,7 +290,7 @@ class CoverageTest extends MockTestBase {
   void hasExactlyOneCallPerOperationInTheSnapshot() {
     Set<String> table = new TreeSet<>(CALLS.keySet());
     Set<String> spec = new TreeSet<>(ContractSpec.OPERATIONS.keySet());
-    assertEquals(186, spec.size(), "operations in the snapshot");
+    assertEquals(193, spec.size(), "operations in the snapshot");
     assertEquals(
         List.of(),
         spec.stream().filter(k -> !table.contains(k)).collect(Collectors.toList()),
@@ -365,7 +372,7 @@ class CoverageTest extends MockTestBase {
         missing.add(op.operationId());
       }
     }
-    assertEquals(33, lists.size(), "cursor lists in the snapshot");
+    assertEquals(36, lists.size(), "cursor lists in the snapshot");
     assertEquals(List.of(), missing, "cursor lists without a listAll / searchAll");
   }
 

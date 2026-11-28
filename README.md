@@ -2,7 +2,7 @@
 
 The official Java client for the [BillionSend](https://billionsend.com) email API: send email, run inboxes for people and agents, stream inbox events, verify webhooks, and manage domains, contacts and broadcasts.
 
-- Every API operation (186), generated from the BillionSend OpenAPI document and named after its `operationId`.
+- Every API operation (193), generated from the BillionSend OpenAPI document and named after its `operationId`.
 - Answers as Jackson `JsonNode` trees; failures as unchecked exceptions you can tell apart by class.
 - Safe sends: every send carries an `Idempotency-Key`, so retries after a timeout never send twice.
 - Iterables for every cursor list and for live inbox events, with automatic resume.
@@ -18,14 +18,14 @@ Maven:
 <dependency>
   <groupId>com.billionsend</groupId>
   <artifactId>billionsend-java</artifactId>
-  <version>0.2.0</version>
+  <version>0.3.0</version>
 </dependency>
 ```
 
 Gradle:
 
 ```kotlin
-implementation("com.billionsend:billionsend-java:0.2.0")
+implementation("com.billionsend:billionsend-java:0.3.0")
 ```
 
 ## Quick start
@@ -267,7 +267,8 @@ Every method takes a last `RequestOptions` argument with `idempotencyKey`, `head
 | `audiences().contacts()` | contacts addressed through an audience |
 | `contactProperties()`, `segments()`, `topics()` | create, list, get, update, delete (segment contacts under `segments().contacts()`) |
 | `broadcasts()` | create, list, get, update, delete, send, duplicate, cancel, recipients, clickedLinks |
-| `automations()` | create, list, get, update, remove, duplicate, stop, validate, simulate, metrics, `runs()` (list, get, cancel) |
+| `broadcastGroups()` | one send from several sending domains: create, list, get, update, remove, send, cancel |
+| `automations()` | create, list, get, update, remove, duplicate, stop (optionally `cancel_runs`), validate, simulate, metrics, `runs()` (list, get, cancel) |
 | `events()` | custom events: create, list, get, update, remove, send |
 | `templates()` | create, list, get, update, delete, publish, duplicate |
 | `webhooks()` | create, list, get, update, delete, rotateSigningSecret, `events()` (list, get, replay, `attempts()` list) |

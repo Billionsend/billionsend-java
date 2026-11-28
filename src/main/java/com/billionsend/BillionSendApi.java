@@ -8,6 +8,7 @@ import com.billionsend.resources.ApiKeysResource;
 import com.billionsend.resources.AudiencesResource;
 import com.billionsend.resources.AutomationsResource;
 import com.billionsend.resources.BrandResource;
+import com.billionsend.resources.BroadcastGroupsResource;
 import com.billionsend.resources.BroadcastsResource;
 import com.billionsend.resources.ContactPropertiesResource;
 import com.billionsend.resources.ContactsResource;
@@ -37,6 +38,7 @@ public abstract class BillionSendApi {
   private final AudiencesResource audiences;
   private final AutomationsResource automations;
   private final BrandResource brand;
+  private final BroadcastGroupsResource broadcastGroups;
   private final BroadcastsResource broadcasts;
   private final ContactPropertiesResource contactProperties;
   private final ContactsResource contacts;
@@ -67,6 +69,7 @@ public abstract class BillionSendApi {
     this.audiences = new AudiencesResource(transport);
     this.automations = new AutomationsResource(transport);
     this.brand = new BrandResource(transport);
+    this.broadcastGroups = new BroadcastGroupsResource(transport);
     this.broadcasts = new BroadcastsResource(transport);
     this.contactProperties = new ContactPropertiesResource(transport);
     this.contacts = new ContactsResource(transport);
@@ -130,6 +133,15 @@ public abstract class BillionSendApi {
    */
   public BrandResource brand() {
     return brand;
+  }
+
+  /**
+   * <code>broadcastGroups</code> operations.
+   *
+   * @return the resource
+   */
+  public BroadcastGroupsResource broadcastGroups() {
+    return broadcastGroups;
   }
 
   /**
