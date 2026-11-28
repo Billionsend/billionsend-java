@@ -33,6 +33,9 @@ jobs:
           server-username: MAVEN_CENTRAL_USERNAME
           server-password: MAVEN_CENTRAL_PASSWORD
           gpg-private-key: ${{ secrets.GPG_PRIVATE_KEY }}
+          # setup-java writes gpg.passphraseEnvName into settings.xml (GPG_PASSPHRASE
+          # unless told otherwise); name the variable the deploy step sets.
+          gpg-passphrase-env-var: MAVEN_GPG_PASSPHRASE
       - run: python3 scripts/generate.py --check
       # verify (tests, jar, sources, javadoc), then sign and upload; waits until
       # Central reports the version published.
