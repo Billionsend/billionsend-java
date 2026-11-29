@@ -18,14 +18,14 @@ Maven:
 <dependency>
   <groupId>com.billionsend</groupId>
   <artifactId>billionsend-java</artifactId>
-  <version>0.3.0</version>
+  <version>0.4.0</version>
 </dependency>
 ```
 
 Gradle:
 
 ```kotlin
-implementation("com.billionsend:billionsend-java:0.3.0")
+implementation("com.billionsend:billionsend-java:0.4.0")
 ```
 
 ## Quick start

@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.4.0 (2026-11-29)
 
 The OpenAPI snapshot follows the published document (243 operations, up from 193).
 
@@ -9,6 +9,7 @@ The OpenAPI snapshot follows the published document (243 operations, up from 193
 - `inboxes().messages().importValue(inboxId, bytes, query)` sends the bytes of one message as `message/rfc822`; `received_at`, `thread_key` and `read` go in the query. The method is `importValue` because `import` is a Java keyword.
 - `domains().verify(id, body)` and `domains().forge().enable(id, body)` take an optional body (`verify(id)` is unchanged).
 - `emails().receiving().list` takes `start_date` and `end_date`. `billing().invoices().list` pages with `after` only.
+- The snapshot also follows the API's tax and deep-verification billing: `POST /agent/billing/plan` can answer 422 `tax_location_unknown`, the estimate of a verification answers `payment_due`, and `POST /verifications` can answer 403 `verification_payment_due`.
 
 ## 0.3.0 (2026-11-28)
 

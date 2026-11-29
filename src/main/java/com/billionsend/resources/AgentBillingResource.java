@@ -60,17 +60,18 @@ public final class AgentBillingResource {
    * Buy a plan.
    *
    * <p>BillionSend extension, for an unclaimed account. Buys the plan at the price <code>GET
-   * /agent/billing</code> lists; once it is applied the account takes the plan's limits and sends
-   * from its shared-domain inbox, with no checkout page and no person (a stablecoin payment needs
-   * no one at all). The plan is billed by invoice: each period's invoice is due 7 days after it
-   * opens, and <code>POST /agent/billing/invoice</code> pays it. Overage is off, so sending stops
-   * at the plan's included volume. The payment is a machine payment (https://mpp.dev): without a
-   * credential the answer is HTTP 402 with a <code>WWW-Authenticate: Payment</code> challenge; pay
-   * it (a card through Stripe's Link wallet, or a stablecoin) and repeat the request with the
-   * credential in the <code>Payment-Authorization</code> header (the <code>Authorization</code>
-   * header stays your API key). A card payment needs a person to approve it in the Link wallet; a
-   * stablecoin payment needs no one (Stripe opens it to US accounts, outside New York, and by
-   * request elsewhere).
+   * /agent/billing</code> lists plus tax (Stripe Tax, worked out from the address the request came
+   * from; the challenge asks for the total); once it is applied the account takes the plan's limits
+   * and sends from its shared-domain inbox, with no checkout page and no person (a stablecoin
+   * payment needs no one at all). The plan is billed by invoice: each period's invoice is due 7
+   * days after it opens, and <code>POST /agent/billing/invoice</code> pays it. Overage is off, so
+   * sending stops at the plan's included volume. The payment is a machine payment
+   * (https://mpp.dev): without a credential the answer is HTTP 402 with a <code>WWW-Authenticate:
+   * Payment</code> challenge; pay it (a card through Stripe's Link wallet, or a stablecoin) and
+   * repeat the request with the credential in the <code>Payment-Authorization</code> header (the
+   * <code>Authorization</code> header stays your API key). A card payment needs a person to approve
+   * it in the Link wallet; a stablecoin payment needs no one (Stripe opens it to US accounts,
+   * outside New York, and by request elsewhere).
    *
    * <p><code>POST /agent/billing/plan</code>
    *
