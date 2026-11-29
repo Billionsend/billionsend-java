@@ -2,7 +2,7 @@
 
 The official Java client for the [BillionSend](https://billionsend.com) email API: send email, run inboxes for people and agents, stream inbox events, verify webhooks, and manage domains, contacts and broadcasts.
 
-- Every API operation (243), generated from the BillionSend OpenAPI document and named after its `operationId`.
+- Every API operation (266), generated from the BillionSend OpenAPI document and named after its `operationId`.
 - Answers as Jackson `JsonNode` trees; failures as unchecked exceptions you can tell apart by class.
 - Safe sends: every send carries an `Idempotency-Key`, so retries after a timeout never send twice.
 - Iterables for every cursor list and for live inbox events, with automatic resume.
@@ -18,14 +18,14 @@ Maven:
 <dependency>
   <groupId>com.billionsend</groupId>
   <artifactId>billionsend-java</artifactId>
-  <version>0.4.0</version>
+  <version>0.5.0</version>
 </dependency>
 ```
 
 Gradle:
 
 ```kotlin
-implementation("com.billionsend:billionsend-java:0.4.0")
+implementation("com.billionsend:billionsend-java:0.5.0")
 ```
 
 ## Quick start
@@ -85,6 +85,85 @@ JsonNode signup =
 BillionSend agent = new BillionSend(signup.get("api_key").asText());
 System.out.println(signup.path("inbox").path("email_address").asText());
 ```
+
+## An agent that pays from its own wallet
+
+`agent().wallet().topup(..)` needs no API key: the wallet that pays is the account. The first answer is a `402` whose `PAYMENT-REQUIRED` header is the [x402](https://x402.org) challenge; sign it with your x402 client and repeat the request with the signed payment in the `PAYMENT-SIGNATURE` header. The first top-up of a wallet opens its account and returns its key once; `agent().wallet().get()` reads the balance after that.
+
+```java
+BillionSend anonymous = new BillionSend(); // no key yet
+Map<String, Object> amount = Map.of("amount", 5); // whole US dollars: 5, 10, 20 or 50
+JsonNode paid;
+try {
+  paid = anonymous.agent().wallet().topup(amount);
+} catch (BillionSendException e) {
+  if (!Integer.valueOf(402).equals(e.getStatusCode())) {
+    throw e;
+  }
+  String signed = sign(e.getHeaders().get("payment-required")); // your x402 client
+  paid =
+      anonymous
+          .agent()
+          .wallet()
+          .topup(amount, RequestOptions.builder().header("PAYMENT-SIGNATURE", signed).build());
+}
+
+BillionSend agent = new BillionSend(paid.get("api_key").asText()); // returned once, by the first top-up
+System.out.println(agent.agent().wallet().get().get("balance_micros").asLong());
+```
+
+## Pods
+
+A platform that gives its own customers email creates one pod per customer: its inboxes, domains, webhooks and keys are isolated from every other pod's. `client_id` is your id for the tenant, and a repeat create with it answers the live pod.
+
+```java
+JsonNode pod = client.pods().create(Map.of("name", "Acme Inc.", "client_id", "customer_12345"));
+JsonNode key = client.apiKeys().create(Map.of("name", "acme", "pod_id", pod.get("id").asText())); // reaches only this pod
+JsonNode podInbox = client.inboxes().create(Map.of("username", "support", "pod_id", pod.get("id").asText()));
+JsonNode usage = client.pods().usage().get("customer_12345"); // a pod is read by its id or its client_id
+```
+
+## Calendar, AI editor and semantic search
+
+Every inbox has a calendar: invitations that arrive by mail land in it and events you create can invite attendees. A write takes the etag you read as `RequestOptions.builder().ifMatch(etag)` and the API answers `412` when the resource changed since. `templates().ai().draft(..)` drafts a template from a prompt or a page and `.review(..)` checks one before it is sent. Thread search takes `mode`: `text` (the default), `semantic` or `hybrid`, the last two on an inbox with `semantic_search` switched on.
+
+```java
+JsonNode event =
+    client
+        .inboxes()
+        .calendar()
+        .createEvent(
+            "support@acme.dev",
+            Map.of(
+                "title", "Onboarding call",
+                "start", "2026-12-10T15:00:00",
+                "end", "2026-12-10T15:30:00",
+                "timezone", "Europe/Paris",
+                "attendees", List.of(Map.of("email", "ana@example.com"))));
+JsonNode agenda =
+    client
+        .inboxes()
+        .calendar()
+        .getAgenda(
+            "support@acme.dev",
+            Map.of("after", "2026-12-10T00:00:00Z", "before", "2026-12-17T00:00:00Z"));
+client
+    .inboxes()
+    .calendar()
+    .respondToEvent(
+        "support@acme.dev",
+        event.get("event_id").asText(),
+        Map.of("status", "accepted"),
+        RequestOptions.builder().ifMatch(event.get("etag").asText()).build());
+
+JsonNode draft = client.templates().ai().draft(Map.of("prompt", "A welcome email for new customers of a bike shop"));
+JsonNode review = client.templates().ai().review(Map.of("subject", "Welcome", "html", "<p>Hi {{{FIRST_NAME}}}</p>"));
+JsonNode found = client.inboxes().threads().search("support@acme.dev", Map.of("query", "refund for a late parcel", "mode", "hybrid"));
+```
+
+## Testing
+
+`delivered@test.billionsend.com`, `bounced@test.billionsend.com`, `complained@test.billionsend.com` and `delayed@test.billionsend.com` answer the way a real mailbox would without sending anything, so your code and webhooks can be tested with no risk to your reputation (add `+label` to tell tests apart).
 
 ## Sending once
 
@@ -270,7 +349,7 @@ Every method takes a last `RequestOptions` argument with `idempotencyKey`, `head
 | `broadcastGroups()` | one send from several sending domains: create, list, get, update, remove, send, cancel |
 | `automations()` | create, list, get, update, remove, duplicate, stop (optionally `cancel_runs`), validate, simulate, metrics, `runs()` (list, get, cancel) |
 | `events()` | custom events: create, list, get, update, remove, send |
-| `templates()` | create, list, get, update, delete, publish, duplicate |
+| `templates()` | create, list, get, update, delete, publish, duplicate, `versions()` (restore), `ai()` (draft, review) |
 | `webhooks()` | create, list, get, update, delete, rotateSigningSecret, `events()` (list, get, replay, `attempts()` list) |
 | `suppressions()` | create, list, get, delete, `batch()` add / remove |
 | `unsubscribes()` | create, list |
@@ -279,8 +358,11 @@ Every method takes a last `RequestOptions` argument with `idempotencyKey`, `head
 | `oauthGrants()` | list, revoke |
 | `verifications()` | availability, estimate, create, list, get |
 | `usage()`, `deliverability()` | get |
-| `inboxes()` | create, list, get, update, delete, send, `agent()` (get, update), `safety()` (get, update), `labels()` (create, list, update, delete), `threads()` (list, get, update, delete, search, `labels()`, `emails()`: list, get, reply, forward), `quarantine()` (list, release), `codes()` (latest), `drafts()` (create, list, get, update, delete, send, reject), `events()` (stream, streamInbox) |
-| `agent()` | signup, status, claimEmail |
+| `inboxes()` | create, list, get, update, delete, send, `agent()` (get, update), `safety()` (get, update), `labels()` (create, list, update, delete), `threads()` (list, get, update, delete, search, `labels()`, `emails()`: list, get, reply, forward), `quarantine()` (list, release), `codes()` (latest), `drafts()` (create, list, get, update, delete, send, reject), `forwardAddresses()` (list, create, sendConfirmation, delete), `filters()` (set), `webhook()` (set), `messages()` (importValue), `identity()` (get, update, authorize), `calendar()` (get, update, listEvents, createEvent, getAgenda, getEvent, updateEvent, deleteEvent, listEventInstances, respondToEvent), `events()` (stream, streamInbox) |
+| `agent()` | signup, status, claimEmail, `billing()` (get, subscribe, payInvoice, cancel), `wallet()` (get, topup) |
+| `billing()` | get, `plans()` (list), `plan()` (change), `overage()` (set), `addons()` (set), `subscription()` (cancel, resume), `portal()` (create), `invoices()` (list, listAll) |
+| `team()`, `notifications()`, `exports()` | team: get, update, `members()`, `invitations()`; notification settings: get, `preferences()`, `addresses()`; exports: create, get |
+| `pods()` | create, list (and `listAll`, filtered by `client_id`), get, update, delete, `usage()` (get) |
 
 One operation is also the group of others: `emails.metrics` is `client.emails().metrics().get(query)`, beside `emails.metrics.links` / `countries` / `clients` (`client.emails().metrics().links(query)` and so on).
 

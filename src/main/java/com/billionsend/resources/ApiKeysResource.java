@@ -66,7 +66,7 @@ public final class ApiKeysResource {
    * <p><code>GET /api-keys</code>
    *
    * @param query the query parameters, {@code null} values left out: {@code limit}, {@code after},
-   *     {@code before}
+   *     {@code before}, {@code pod_id}
    * @param options per-call options, or {@code null}
    * @return the answer ({@code ListApiKeysResponse})
    * @throws BillionSendException when the call fails
@@ -81,7 +81,7 @@ public final class ApiKeysResource {
    * <p>Same as {@link #list(Map, RequestOptions)} without the omitted arguments.
    *
    * @param query the query parameters, {@code null} values left out: {@code limit}, {@code after},
-   *     {@code before}
+   *     {@code before}, {@code pod_id}
    * @return the answer
    */
   public JsonNode list(Map<String, ?> query) {
@@ -119,7 +119,7 @@ public final class ApiKeysResource {
    * BillionSendException}.
    *
    * @param query the query parameters, {@code null} values left out: {@code limit}, {@code after},
-   *     {@code before}
+   *     {@code before}, {@code pod_id}
    * @param options per-call options for every page, or {@code null}
    * @return the items, fetched as the loop asks for them
    */
@@ -133,7 +133,7 @@ public final class ApiKeysResource {
    * <p>Same as {@link #listAll(Map, RequestOptions)} without the omitted arguments.
    *
    * @param query the query parameters, {@code null} values left out: {@code limit}, {@code after},
-   *     {@code before}
+   *     {@code before}, {@code pod_id}
    * @return the items, fetched as the loop asks for them
    */
   public CursorIterable listAll(Map<String, ?> query) {

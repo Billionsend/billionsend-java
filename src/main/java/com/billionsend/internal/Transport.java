@@ -174,6 +174,9 @@ public final class Transport {
     if (call.batchValidation && options.batchValidation() != null) {
       h.put("x-batch-validation", options.batchValidation().value());
     }
+    if (call.ifMatch && options.ifMatch() != null) {
+      h.put("if-match", options.ifMatch());
+    }
     byte[] body = null;
     if (call.body != null) {
       try {
@@ -393,25 +396,35 @@ public final class Transport {
     }
     String requestId = lower.get("x-request-id");
     Double retryAfter = Retry.parseRetryAfter(lower.get("retry-after"), System.currentTimeMillis());
+    BillionSendException error;
     switch (status) {
       case 400:
       case 422:
-        return new ValidationException(message, name, status, requestId);
+        error = new ValidationException(message, name, status, requestId);
+        break;
       case 401:
-        return new AuthenticationException(message, name, status, requestId);
+        error = new AuthenticationException(message, name, status, requestId);
+        break;
       case 403:
-        return new PermissionDeniedException(message, name, status, requestId);
+        error = new PermissionDeniedException(message, name, status, requestId);
+        break;
       case 404:
-        return new NotFoundException(message, name, status, requestId);
+        error = new NotFoundException(message, name, status, requestId);
+        break;
       case 409:
-        return new ConflictException(message, name, status, requestId);
+        error = new ConflictException(message, name, status, requestId);
+        break;
       case 429:
-        return new RateLimitException(message, name, status, requestId, retryAfter);
+        error = new RateLimitException(message, name, status, requestId, retryAfter);
+        break;
       default:
-        return status >= 500
-            ? new ApiException(message, name, status, requestId, retryAfter)
-            : new BillionSendException(message, name, status, requestId);
+        error =
+            status >= 500
+                ? new ApiException(message, name, status, requestId, retryAfter)
+                : new BillionSendException(message, name, status, requestId);
+        break;
     }
+    return error.withHeaders(lower);
   }
 
   /** Refuses a value HTTP cannot carry, naming the header and never its value (it may be a key). */

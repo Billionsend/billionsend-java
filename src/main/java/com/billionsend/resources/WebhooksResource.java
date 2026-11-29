@@ -77,7 +77,7 @@ public final class WebhooksResource {
    * <p><code>GET /webhooks</code>
    *
    * @param query the query parameters, {@code null} values left out: {@code limit}, {@code after},
-   *     {@code before}
+   *     {@code before}, {@code pod_id}
    * @param options per-call options, or {@code null}
    * @return the answer ({@code ListWebhooksResponse})
    * @throws BillionSendException when the call fails
@@ -92,7 +92,7 @@ public final class WebhooksResource {
    * <p>Same as {@link #list(Map, RequestOptions)} without the omitted arguments.
    *
    * @param query the query parameters, {@code null} values left out: {@code limit}, {@code after},
-   *     {@code before}
+   *     {@code before}, {@code pod_id}
    * @return the answer
    */
   public JsonNode list(Map<String, ?> query) {
@@ -130,7 +130,7 @@ public final class WebhooksResource {
    * BillionSendException}.
    *
    * @param query the query parameters, {@code null} values left out: {@code limit}, {@code after},
-   *     {@code before}
+   *     {@code before}, {@code pod_id}
    * @param options per-call options for every page, or {@code null}
    * @return the items, fetched as the loop asks for them
    */
@@ -144,7 +144,7 @@ public final class WebhooksResource {
    * <p>Same as {@link #listAll(Map, RequestOptions)} without the omitted arguments.
    *
    * @param query the query parameters, {@code null} values left out: {@code limit}, {@code after},
-   *     {@code before}
+   *     {@code before}, {@code pod_id}
    * @return the items, fetched as the loop asks for them
    */
   public CursorIterable listAll(Map<String, ?> query) {

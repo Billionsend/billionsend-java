@@ -144,6 +144,34 @@ class ClientTest extends MockTestBase {
     }
 
     @Test
+    void keepsTheHeadersOfTheFailedAnswer() {
+      mock.reply(
+          "POST /agent/wallet/topup",
+          402,
+          ContractMock.error(402, "payment_required", "Pay"),
+          Map.of("PAYMENT-REQUIRED", "challenge"));
+      BillionSendException error =
+          assertThrows(
+              BillionSendException.class,
+              () -> builder().maxRetries(0).build().agent().wallet().topup(Map.of("amount", 5)));
+      assertEquals(402, error.getStatusCode());
+      assertEquals("challenge", error.getHeaders().get("payment-required"));
+      assertEquals(null, mock.hits.get(0).headers.get("authorization"));
+    }
+
+    @Test
+    void sendsIfMatchOnlyToTheOperationsThatTakeIt() {
+      client()
+          .inboxes()
+          .calendar()
+          .updateEvent(ID, ID2, sampleBody("PATCH /inboxes/{inbox_id}/calendar/events/{event_id}"),
+              RequestOptions.builder().ifMatch("\"v3\"").build());
+      assertEquals("\"v3\"", mock.hits.get(0).headers.get("if-match"));
+      client().emails().get(ID, RequestOptions.builder().ifMatch("\"v3\"").build());
+      assertEquals(null, mock.hits.get(1).headers.get("if-match"));
+    }
+
+    @Test
     void givesEachStatusItsErrorClass() {
       Map<Integer, Class<? extends BillionSendException>> classes =
           Map.of(

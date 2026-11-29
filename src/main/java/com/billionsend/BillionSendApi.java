@@ -22,6 +22,7 @@ import com.billionsend.resources.InboxesResource;
 import com.billionsend.resources.LogsResource;
 import com.billionsend.resources.NotificationsResource;
 import com.billionsend.resources.OauthGrantsResource;
+import com.billionsend.resources.PodsResource;
 import com.billionsend.resources.SegmentsResource;
 import com.billionsend.resources.SuppressionsResource;
 import com.billionsend.resources.TeamResource;
@@ -56,6 +57,7 @@ public abstract class BillionSendApi {
   private final LogsResource logs;
   private final NotificationsResource notifications;
   private final OauthGrantsResource oauthGrants;
+  private final PodsResource pods;
   private final SegmentsResource segments;
   private final SuppressionsResource suppressions;
   private final TeamResource team;
@@ -91,6 +93,7 @@ public abstract class BillionSendApi {
     this.logs = new LogsResource(transport);
     this.notifications = new NotificationsResource(transport);
     this.oauthGrants = new OauthGrantsResource(transport);
+    this.pods = new PodsResource(transport);
     this.segments = new SegmentsResource(transport);
     this.suppressions = new SuppressionsResource(transport);
     this.team = new TeamResource(transport);
@@ -271,6 +274,15 @@ public abstract class BillionSendApi {
    */
   public OauthGrantsResource oauthGrants() {
     return oauthGrants;
+  }
+
+  /**
+   * <code>pods</code> operations.
+   *
+   * @return the resource
+   */
+  public PodsResource pods() {
+    return pods;
   }
 
   /**

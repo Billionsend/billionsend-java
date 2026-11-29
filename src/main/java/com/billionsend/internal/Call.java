@@ -17,6 +17,7 @@ public final class Call {
   String rawType;
   boolean idempotent;
   boolean batchValidation;
+  boolean ifMatch;
   boolean auth = true;
 
   private Call(String method, String template) {
@@ -125,6 +126,16 @@ public final class Call {
    */
   public Call batchValidation() {
     this.batchValidation = true;
+    return this;
+  }
+
+  /**
+   * The operation takes the {@code If-Match} header, from {@code RequestOptions.ifMatch()}.
+   *
+   * @return this call
+   */
+  public Call ifMatch() {
+    this.ifMatch = true;
     return this;
   }
 

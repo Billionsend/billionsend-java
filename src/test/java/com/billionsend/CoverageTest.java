@@ -33,6 +33,7 @@ import org.junit.jupiter.api.TestFactory;
 class CoverageTest extends MockTestBase {
   static final String ID3 = "1e6c1b63-9d20-4b5f-81a5-8e9f0b2c3d4e";
   static final String INBOX = "support@example.com";
+  static final RequestOptions IF_MATCH = RequestOptions.builder().ifMatch("\"v3\"").build();
   static final Map<String, Object> SEND =
       Map.of(
           "from", "Acme <hello@example.com>",
@@ -337,6 +338,29 @@ class CoverageTest extends MockTestBase {
     calls.put("PATCH /team/members/{user_id}", bs -> bs.team().members().update(ID, sampleBody("PATCH /team/members/{user_id}")));
     calls.put("POST /templates/{id}/versions/{version}/restore", bs -> bs.templates().versions().restore(ID, "3"));
     calls.put("POST /webhooks/{id}/test", bs -> bs.webhooks().test(ID));
+    calls.put("POST /pods", bs -> bs.pods().create(sampleBody("POST /pods")));
+    calls.put("GET /pods", bs -> bs.pods().list(Map.of("limit", 5, "client_id", "customer-7")));
+    calls.put("GET /pods/{pod_id}", bs -> bs.pods().get(ID));
+    calls.put("PATCH /pods/{pod_id}", bs -> bs.pods().update(ID, sampleBody("PATCH /pods/{pod_id}")));
+    calls.put("DELETE /pods/{pod_id}", bs -> bs.pods().delete(ID));
+    calls.put("GET /pods/{pod_id}/usage", bs -> bs.pods().usage().get(ID));
+    calls.put("GET /agent/wallet", bs -> bs.agent().wallet().get());
+    calls.put("POST /agent/wallet/topup", bs -> bs.agent().wallet().topup(sampleBody("POST /agent/wallet/topup")));
+    calls.put("POST /templates/ai/draft", bs -> bs.templates().ai().draft(sampleBody("POST /templates/ai/draft")));
+    calls.put("POST /templates/ai/review", bs -> bs.templates().ai().review(sampleBody("POST /templates/ai/review")));
+    calls.put("GET /inboxes/{inbox_id}/identity", bs -> bs.inboxes().identity().get(ID));
+    calls.put("PATCH /inboxes/{inbox_id}/identity", bs -> bs.inboxes().identity().update(ID, sampleBody("PATCH /inboxes/{inbox_id}/identity")));
+    calls.put("POST /inboxes/{inbox_id}/identity/authorize", bs -> bs.inboxes().identity().authorize(ID, sampleBody("POST /inboxes/{inbox_id}/identity/authorize")));
+    calls.put("GET /inboxes/{inbox_id}/calendar", bs -> bs.inboxes().calendar().get(ID));
+    calls.put("PATCH /inboxes/{inbox_id}/calendar", bs -> bs.inboxes().calendar().update(ID, sampleBody("PATCH /inboxes/{inbox_id}/calendar"), IF_MATCH));
+    calls.put("GET /inboxes/{inbox_id}/calendar/events", bs -> bs.inboxes().calendar().listEvents(ID, Map.of("limit", 5, "page_token", "next")));
+    calls.put("POST /inboxes/{inbox_id}/calendar/events", bs -> bs.inboxes().calendar().createEvent(ID, sampleBody("POST /inboxes/{inbox_id}/calendar/events")));
+    calls.put("GET /inboxes/{inbox_id}/calendar/agenda", bs -> bs.inboxes().calendar().getAgenda(ID, Map.of("after", "2026-12-01T00:00:00Z", "before", "2026-12-08T00:00:00Z")));
+    calls.put("GET /inboxes/{inbox_id}/calendar/events/{event_id}", bs -> bs.inboxes().calendar().getEvent(ID, ID2));
+    calls.put("PATCH /inboxes/{inbox_id}/calendar/events/{event_id}", bs -> bs.inboxes().calendar().updateEvent(ID, ID2, sampleBody("PATCH /inboxes/{inbox_id}/calendar/events/{event_id}"), IF_MATCH));
+    calls.put("DELETE /inboxes/{inbox_id}/calendar/events/{event_id}", bs -> bs.inboxes().calendar().deleteEvent(ID, ID2, Map.of("send_invites", "true"), IF_MATCH));
+    calls.put("GET /inboxes/{inbox_id}/calendar/events/{event_id}/instances", bs -> bs.inboxes().calendar().listEventInstances(ID, ID2, Map.of("limit", 10)));
+    calls.put("POST /inboxes/{inbox_id}/calendar/events/{event_id}/respond", bs -> bs.inboxes().calendar().respondToEvent(ID, ID2, sampleBody("POST /inboxes/{inbox_id}/calendar/events/{event_id}/respond"), IF_MATCH));
     return calls;
   }
 
@@ -344,7 +368,7 @@ class CoverageTest extends MockTestBase {
   void hasExactlyOneCallPerOperationInTheSnapshot() {
     Set<String> table = new TreeSet<>(CALLS.keySet());
     Set<String> spec = new TreeSet<>(ContractSpec.OPERATIONS.keySet());
-    assertEquals(243, spec.size(), "operations in the snapshot");
+    assertEquals(266, spec.size(), "operations in the snapshot");
     assertEquals(
         List.of(),
         spec.stream().filter(k -> !table.contains(k)).collect(Collectors.toList()),
@@ -429,7 +453,7 @@ class CoverageTest extends MockTestBase {
         missing.add(op.operationId());
       }
     }
-    assertEquals(36, lists.size(), "cursor lists in the snapshot");
+    assertEquals(37, lists.size(), "cursor lists in the snapshot");
     assertEquals(List.of(), missing, "cursor lists without a listAll / searchAll");
   }
 

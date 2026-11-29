@@ -19,11 +19,13 @@ import java.util.Map;
 public final class InboxesResource {
   private final Transport transport;
   private final InboxesAgentResource agent;
+  private final InboxesCalendarResource calendar;
   private final InboxesCodesResource codes;
   private final InboxesDraftsResource drafts;
   private final InboxesEventsResource events;
   private final InboxesFiltersResource filters;
   private final InboxesForwardAddressesResource forwardAddresses;
+  private final InboxesIdentityResource identity;
   private final InboxesLabelsResource labels;
   private final InboxesMessagesResource messages;
   private final InboxesQuarantineResource quarantine;
@@ -39,11 +41,13 @@ public final class InboxesResource {
   public InboxesResource(Transport transport) {
     this.transport = transport;
     this.agent = new InboxesAgentResource(transport);
+    this.calendar = new InboxesCalendarResource(transport);
     this.codes = new InboxesCodesResource(transport);
     this.drafts = new InboxesDraftsResource(transport);
     this.events = new InboxesEventsResource(transport);
     this.filters = new InboxesFiltersResource(transport);
     this.forwardAddresses = new InboxesForwardAddressesResource(transport);
+    this.identity = new InboxesIdentityResource(transport);
     this.labels = new InboxesLabelsResource(transport);
     this.messages = new InboxesMessagesResource(transport);
     this.quarantine = new InboxesQuarantineResource(transport);
@@ -59,6 +63,15 @@ public final class InboxesResource {
    */
   public InboxesAgentResource agent() {
     return agent;
+  }
+
+  /**
+   * <code>inboxes.calendar</code> operations.
+   *
+   * @return the resource
+   */
+  public InboxesCalendarResource calendar() {
+    return calendar;
   }
 
   /**
@@ -104,6 +117,15 @@ public final class InboxesResource {
    */
   public InboxesForwardAddressesResource forwardAddresses() {
     return forwardAddresses;
+  }
+
+  /**
+   * <code>inboxes.identity</code> operations.
+   *
+   * @return the resource
+   */
+  public InboxesIdentityResource identity() {
+    return identity;
   }
 
   /**
@@ -227,7 +249,7 @@ public final class InboxesResource {
    * <p><code>GET /inboxes</code>
    *
    * @param query the query parameters, {@code null} values left out: {@code limit}, {@code after},
-   *     {@code before}, {@code kind}
+   *     {@code before}, {@code kind}, {@code pod_id}
    * @param options per-call options, or {@code null}
    * @return the answer ({@code ListInboxesResponse})
    * @throws BillionSendException when the call fails
@@ -242,7 +264,7 @@ public final class InboxesResource {
    * <p>Same as {@link #list(Map, RequestOptions)} without the omitted arguments.
    *
    * @param query the query parameters, {@code null} values left out: {@code limit}, {@code after},
-   *     {@code before}, {@code kind}
+   *     {@code before}, {@code kind}, {@code pod_id}
    * @return the answer
    */
   public JsonNode list(Map<String, ?> query) {
@@ -280,7 +302,7 @@ public final class InboxesResource {
    * BillionSendException}.
    *
    * @param query the query parameters, {@code null} values left out: {@code limit}, {@code after},
-   *     {@code before}, {@code kind}
+   *     {@code before}, {@code kind}, {@code pod_id}
    * @param options per-call options for every page, or {@code null}
    * @return the items, fetched as the loop asks for them
    */
@@ -294,7 +316,7 @@ public final class InboxesResource {
    * <p>Same as {@link #listAll(Map, RequestOptions)} without the omitted arguments.
    *
    * @param query the query parameters, {@code null} values left out: {@code limit}, {@code after},
-   *     {@code before}, {@code kind}
+   *     {@code before}, {@code kind}, {@code pod_id}
    * @return the items, fetched as the loop asks for them
    */
   public CursorIterable listAll(Map<String, ?> query) {
@@ -359,9 +381,10 @@ public final class InboxesResource {
    * Update an inbox.
    *
    * <p>Its name or from_name; BillionSend extensions: expires_in, a new lifetime counted from now,
-   * signature, added to everything the inbox sends, and deactivate_at, which stops the inbox taking
-   * and sending mail without deleting it. On a shared-domain inbox a new from_name is reviewed
-   * first (503 while that review is unavailable). Returns the full inbox.
+   * signature, added to everything the inbox sends, deactivate_at, which stops the inbox taking and
+   * sending mail without deleting it, and semantic_search, which makes its mail searchable by
+   * meaning. On a shared-domain inbox a new from_name is reviewed first (503 while that review is
+   * unavailable). Returns the full inbox.
    *
    * <p><code>PATCH /inboxes/{inbox_id}</code>
    *

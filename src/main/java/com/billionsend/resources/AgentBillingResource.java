@@ -65,13 +65,16 @@ public final class AgentBillingResource {
    * and sends from its shared-domain inbox, with no checkout page and no person (a stablecoin
    * payment needs no one at all). The plan is billed by invoice: each period's invoice is due 7
    * days after it opens, and <code>POST /agent/billing/invoice</code> pays it. Overage is off, so
-   * sending stops at the plan's included volume. The payment is a machine payment
-   * (https://mpp.dev): without a credential the answer is HTTP 402 with a <code>WWW-Authenticate:
-   * Payment</code> challenge; pay it (a card through Stripe's Link wallet, or a stablecoin) and
-   * repeat the request with the credential in the <code>Payment-Authorization</code> header (the
-   * <code>Authorization</code> header stays your API key). A card payment needs a person to approve
-   * it in the Link wallet; a stablecoin payment needs no one (Stripe opens it to US accounts,
-   * outside New York, and by request elsewhere).
+   * sending stops at the plan's included volume. The payment is a machine payment: without a
+   * credential the answer is HTTP 402 with two challenges for the same amount, a
+   * <code>WWW-Authenticate: Payment</code> header (MPP, https://mpp.dev: a card through Stripe's
+   * Link wallet, or a stablecoin) and a <code>PAYMENT-REQUIRED</code> header (x402,
+   * https://x402.org: USDC on Base). Pay either and repeat the request with the credential: for MPP
+   * in the <code>Payment-Authorization</code> header, for x402 in the
+   * <code>PAYMENT-SIGNATURE</code> header (the <code>Authorization</code> header stays your API
+   * key); an x402 payment is answered with <code>PAYMENT-RESPONSE</code>, the settlement. A card
+   * payment needs a person to approve it in the Link wallet; a stablecoin payment needs no one
+   * (Stripe opens it to US accounts, outside New York, and by request elsewhere).
    *
    * <p><code>POST /agent/billing/plan</code>
    *
@@ -104,12 +107,15 @@ public final class AgentBillingResource {
    * <p>BillionSend extension, for an unclaimed account. Pays the oldest open invoice of the plan
    * (<code>payment_due</code> in <code>GET /agent/billing</code>) for exactly what it still owes.
    * An invoice left unpaid 3 days past its due date cancels the plan. The payment is a machine
-   * payment (https://mpp.dev): without a credential the answer is HTTP 402 with a
-   * <code>WWW-Authenticate: Payment</code> challenge; pay it (a card through Stripe's Link wallet,
-   * or a stablecoin) and repeat the request with the credential in the
-   * <code>Payment-Authorization</code> header (the <code>Authorization</code> header stays your API
-   * key). A card payment needs a person to approve it in the Link wallet; a stablecoin payment
-   * needs no one (Stripe opens it to US accounts, outside New York, and by request elsewhere).
+   * payment: without a credential the answer is HTTP 402 with two challenges for the same amount, a
+   * <code>WWW-Authenticate: Payment</code> header (MPP, https://mpp.dev: a card through Stripe's
+   * Link wallet, or a stablecoin) and a <code>PAYMENT-REQUIRED</code> header (x402,
+   * https://x402.org: USDC on Base). Pay either and repeat the request with the credential: for MPP
+   * in the <code>Payment-Authorization</code> header, for x402 in the
+   * <code>PAYMENT-SIGNATURE</code> header (the <code>Authorization</code> header stays your API
+   * key); an x402 payment is answered with <code>PAYMENT-RESPONSE</code>, the settlement. A card
+   * payment needs a person to approve it in the Link wallet; a stablecoin payment needs no one
+   * (Stripe opens it to US accounts, outside New York, and by request elsewhere).
    *
    * <p><code>POST /agent/billing/invoice</code>
    *

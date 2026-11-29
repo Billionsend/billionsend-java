@@ -16,6 +16,10 @@ import java.util.stream.Collectors;
 final class ReadmeExamples {
   private final BillionSend client = new BillionSend("bs_...");
 
+  private static String sign(String challenge) {
+    return challenge;
+  }
+
   private static String draftAnswer(String subject, String text) {
     return "";
   }
@@ -32,6 +36,69 @@ final class ReadmeExamples {
                 "subject", "Welcome to Acme",
                 "html", "<p>Glad you are here.</p>"));
     System.out.println("queued " + sent.get("id").asText());
+  }
+
+  void agentWallet() {
+    BillionSend anonymous = new BillionSend(); // no key yet
+    Map<String, Object> amount = Map.of("amount", 5); // whole US dollars: 5, 10, 20 or 50
+    JsonNode paid;
+    try {
+      paid = anonymous.agent().wallet().topup(amount);
+    } catch (BillionSendException e) {
+      if (!Integer.valueOf(402).equals(e.getStatusCode())) {
+        throw e;
+      }
+      String signed = sign(e.getHeaders().get("payment-required")); // your x402 client
+      paid =
+          anonymous
+              .agent()
+              .wallet()
+              .topup(amount, RequestOptions.builder().header("PAYMENT-SIGNATURE", signed).build());
+    }
+
+    BillionSend agent = new BillionSend(paid.get("api_key").asText()); // returned once, by the first top-up
+    System.out.println(agent.agent().wallet().get().get("balance_micros").asLong());
+  }
+
+  void pods() {
+    JsonNode pod = client.pods().create(Map.of("name", "Acme Inc.", "client_id", "customer_12345"));
+    JsonNode key = client.apiKeys().create(Map.of("name", "acme", "pod_id", pod.get("id").asText())); // reaches only this pod
+    JsonNode podInbox = client.inboxes().create(Map.of("username", "support", "pod_id", pod.get("id").asText()));
+    JsonNode usage = client.pods().usage().get("customer_12345"); // a pod is read by its id or its client_id
+  }
+
+  void calendarAiAndSearch() {
+    JsonNode event =
+        client
+            .inboxes()
+            .calendar()
+            .createEvent(
+                "support@acme.dev",
+                Map.of(
+                    "title", "Onboarding call",
+                    "start", "2026-12-10T15:00:00",
+                    "end", "2026-12-10T15:30:00",
+                    "timezone", "Europe/Paris",
+                    "attendees", List.of(Map.of("email", "ana@example.com"))));
+    JsonNode agenda =
+        client
+            .inboxes()
+            .calendar()
+            .getAgenda(
+                "support@acme.dev",
+                Map.of("after", "2026-12-10T00:00:00Z", "before", "2026-12-17T00:00:00Z"));
+    client
+        .inboxes()
+        .calendar()
+        .respondToEvent(
+            "support@acme.dev",
+            event.get("event_id").asText(),
+            Map.of("status", "accepted"),
+            RequestOptions.builder().ifMatch(event.get("etag").asText()).build());
+
+    JsonNode draft = client.templates().ai().draft(Map.of("prompt", "A welcome email for new customers of a bike shop"));
+    JsonNode review = client.templates().ai().review(Map.of("subject", "Welcome", "html", "<p>Hi {{{FIRST_NAME}}}</p>"));
+    JsonNode found = client.inboxes().threads().search("support@acme.dev", Map.of("query", "refund for a late parcel", "mode", "hybrid"));
   }
 
   void agentSignup() {

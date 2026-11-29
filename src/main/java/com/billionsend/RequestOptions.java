@@ -25,6 +25,7 @@ public final class RequestOptions {
   private final Duration timeout;
   private final Integer maxRetries;
   private final BatchValidation batchValidation;
+  private final String ifMatch;
 
   private RequestOptions(Builder builder) {
     this.idempotencyKey = builder.idempotencyKey;
@@ -32,6 +33,7 @@ public final class RequestOptions {
     this.timeout = builder.timeout;
     this.maxRetries = builder.maxRetries;
     this.batchValidation = builder.batchValidation;
+    this.ifMatch = builder.ifMatch;
   }
 
   /** Options with nothing set. */
@@ -69,6 +71,11 @@ public final class RequestOptions {
     return batchValidation;
   }
 
+  /** The {@code If-Match} etag, or {@code null}. */
+  public String ifMatch() {
+    return ifMatch;
+  }
+
   /** Builds {@link RequestOptions}. */
   public static final class Builder {
     private String idempotencyKey;
@@ -76,6 +83,7 @@ public final class RequestOptions {
     private Duration timeout;
     private Integer maxRetries;
     private BatchValidation batchValidation;
+    private String ifMatch;
 
     private Builder() {}
 
@@ -154,6 +162,19 @@ public final class RequestOptions {
      */
     public Builder batchValidation(BatchValidation batchValidation) {
       this.batchValidation = batchValidation;
+      return this;
+    }
+
+    /**
+     * The {@code If-Match} header, sent by the operations that take it (the writes of an inbox's
+     * calendar): the etag you read; the change applies only while the resource still has it, and
+     * the API answers 412 otherwise.
+     *
+     * @param ifMatch the etag
+     * @return this builder
+     */
+    public Builder ifMatch(String ifMatch) {
+      this.ifMatch = ifMatch;
       return this;
     }
 

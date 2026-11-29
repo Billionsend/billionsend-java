@@ -6,12 +6,12 @@
 
   <groupId>com.billionsend</groupId>
   <artifactId>billionsend-java</artifactId>
-  <version>0.4.0</version>
+  <version>0.5.0</version>
   <packaging>jar</packaging>
 
   <name>BillionSend Java SDK</name>
   <description>Java client for the BillionSend email API: send email, run inboxes for people and agents, stream inbox events, verify webhooks, and manage domains, contacts and broadcasts.</description>
-  <url>https://billionsend.com/docs</url>
+  <url>https://billionsend.com/docs/sdks/java</url>
   <inceptionYear>2026</inceptionYear>
 
   <organization>

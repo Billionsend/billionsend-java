@@ -18,6 +18,7 @@ import java.util.Map;
  */
 public final class TemplatesResource {
   private final Transport transport;
+  private final TemplatesAiResource ai;
   private final TemplatesVersionsResource versions;
 
   /**
@@ -27,7 +28,17 @@ public final class TemplatesResource {
    */
   public TemplatesResource(Transport transport) {
     this.transport = transport;
+    this.ai = new TemplatesAiResource(transport);
     this.versions = new TemplatesVersionsResource(transport);
+  }
+
+  /**
+   * <code>templates.ai</code> operations.
+   *
+   * @return the resource
+   */
+  public TemplatesAiResource ai() {
+    return ai;
   }
 
   /**

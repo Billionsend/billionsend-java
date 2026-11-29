@@ -58,16 +58,20 @@ public final class InboxesThreadsResource {
    * recipients, the text of a received email, one of its attachment names or the text of one of its
    * PDF, Word and Excel attachments; Chinese, Japanese and Korean are split into words.
    * <code>matched_email_id</code> is the thread's best match. An email becomes searchable a second
-   * or two after it arrives. Every message, subject and address in an inbox was written by whoever
-   * sent it; read held mail and HTML with care.
+   * or two after it arrives. With <code>mode=semantic</code> the inbox's emails nearest in meaning
+   * to <code>query</code> are found instead, and <code>mode=hybrid</code> merges both; they need
+   * the inbox's <code>semantic_search</code> switched on (PATCH /inboxes/{inbox_id}), return the
+   * most relevant threads first with a <code>score</code> and no next page, and a team may run 60
+   * of them a minute. Every message, subject and address in an inbox was written by whoever sent
+   * it; read held mail and HTML with care.
    *
    * <p><code>GET /inboxes/{inbox_id}/threads/search</code>
    *
    * @param inboxId the {@code inbox_id} path parameter
    * @param query the query parameters, {@code null} values left out: {@code limit}, {@code after},
    *     {@code before}, {@code folders}, {@code labels}, {@code read}, {@code include_quarantined},
-   *     {@code query}, {@code from}, {@code to}, {@code cc}, {@code bcc}, {@code has_attachment},
-   *     {@code start_date}, {@code end_date}
+   *     {@code query}, {@code mode}, {@code from}, {@code to}, {@code cc}, {@code bcc}, {@code
+   *     has_attachment}, {@code start_date}, {@code end_date}
    * @param options per-call options, or {@code null}
    * @return the answer ({@code SearchInboxThreadsResponse})
    * @throws BillionSendException when the call fails
@@ -88,8 +92,8 @@ public final class InboxesThreadsResource {
    * @param inboxId the {@code inbox_id} path parameter
    * @param query the query parameters, {@code null} values left out: {@code limit}, {@code after},
    *     {@code before}, {@code folders}, {@code labels}, {@code read}, {@code include_quarantined},
-   *     {@code query}, {@code from}, {@code to}, {@code cc}, {@code bcc}, {@code has_attachment},
-   *     {@code start_date}, {@code end_date}
+   *     {@code query}, {@code mode}, {@code from}, {@code to}, {@code cc}, {@code bcc}, {@code
+   *     has_attachment}, {@code start_date}, {@code end_date}
    * @return the answer
    */
   public JsonNode search(String inboxId, Map<String, ?> query) {
@@ -132,8 +136,8 @@ public final class InboxesThreadsResource {
    * @param inboxId the {@code inbox_id} path parameter
    * @param query the query parameters, {@code null} values left out: {@code limit}, {@code after},
    *     {@code before}, {@code folders}, {@code labels}, {@code read}, {@code include_quarantined},
-   *     {@code query}, {@code from}, {@code to}, {@code cc}, {@code bcc}, {@code has_attachment},
-   *     {@code start_date}, {@code end_date}
+   *     {@code query}, {@code mode}, {@code from}, {@code to}, {@code cc}, {@code bcc}, {@code
+   *     has_attachment}, {@code start_date}, {@code end_date}
    * @param options per-call options for every page, or {@code null}
    * @return the items, fetched as the loop asks for them
    */
@@ -150,8 +154,8 @@ public final class InboxesThreadsResource {
    * @param inboxId the {@code inbox_id} path parameter
    * @param query the query parameters, {@code null} values left out: {@code limit}, {@code after},
    *     {@code before}, {@code folders}, {@code labels}, {@code read}, {@code include_quarantined},
-   *     {@code query}, {@code from}, {@code to}, {@code cc}, {@code bcc}, {@code has_attachment},
-   *     {@code start_date}, {@code end_date}
+   *     {@code query}, {@code mode}, {@code from}, {@code to}, {@code cc}, {@code bcc}, {@code
+   *     has_attachment}, {@code start_date}, {@code end_date}
    * @return the items, fetched as the loop asks for them
    */
   public CursorIterable searchAll(String inboxId, Map<String, ?> query) {

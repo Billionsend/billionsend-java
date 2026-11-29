@@ -183,10 +183,19 @@ public final class ContractSpec {
           .anyMatch(p -> p.path("name").asText().equalsIgnoreCase("idempotency-key"));
     }
 
-    /** Whether it is a cursor list: {@code after} and {@code before} in the query. */
+    /**
+     * Whether it is a cursor list: {@code after} and {@code before} in the query, and not the two
+     * ends of a time window (an inbox calendar's agenda takes them as date-times).
+     */
     public boolean cursorList() {
       Set<String> names = new TreeSet<>();
-      parameters("query").forEach(p -> names.add(p.path("name").asText()));
+      parameters("query")
+          .forEach(
+              p -> {
+                if (!"date-time".equals(p.path("schema").path("format").asText())) {
+                  names.add(p.path("name").asText());
+                }
+              });
       return names.contains("after") && names.contains("before") && !isStream();
     }
   }
