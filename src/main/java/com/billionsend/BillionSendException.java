@@ -27,7 +27,7 @@ public class BillionSendException extends RuntimeException {
   private final String name;
   private final Integer statusCode;
   private final String requestId;
-  private Map<String, String> headers = Map.of();
+  private LinkedHashMap<String, String> headers = new LinkedHashMap<>();
 
   /**
    * @param message the human-readable message
@@ -82,7 +82,7 @@ public class BillionSendException extends RuntimeException {
    * answer.
    */
   public Map<String, String> getHeaders() {
-    return headers;
+    return Collections.unmodifiableMap(headers);
   }
 
   /**
@@ -92,9 +92,9 @@ public class BillionSendException extends RuntimeException {
    * @return this error
    */
   public BillionSendException withHeaders(Map<String, String> headers) {
-    Map<String, String> lower = new LinkedHashMap<>();
+    LinkedHashMap<String, String> lower = new LinkedHashMap<>();
     headers.forEach((name, value) -> lower.put(name.toLowerCase(Locale.ROOT), value));
-    this.headers = Collections.unmodifiableMap(lower);
+    this.headers = lower;
     return this;
   }
 }
