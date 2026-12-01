@@ -6,7 +6,7 @@
 
   <groupId>com.billionsend</groupId>
   <artifactId>billionsend-java</artifactId>
-  <version>0.5.0</version>
+  <version>0.7.0</version>
   <packaging>jar</packaging>
 
   <name>BillionSend Java SDK</name>

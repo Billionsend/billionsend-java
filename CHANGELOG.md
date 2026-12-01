@@ -1,14 +1,20 @@
 # Changelog
 
+## 0.7.0 (2026-12-01)
+
+The OpenAPI snapshot follows the document the API now publishes (264 operations, down from 266).
+
+- Removed `agent().wallet()` (`get`, `topup`): the API no longer publishes those two operations. An agent pays for its plan with `agent().billing().subscribe` and `agent().billing().payInvoice`.
+
 ## 0.5.0 (2026-11-29)
 
 The OpenAPI snapshot follows the published document (266 operations, up from 243).
 
-- New resources and operations: `pods()` (`create`, `list` and `listAll` with the `client_id` filter, `get`, `update`, `delete`, `usage().get`); `agent().wallet()` (`get`, `topup`) for an account a crypto wallet opened, where `topup` takes no API key; `templates().ai()` (`draft`, `review`); `inboxes().calendar()` (`get`, `update`, `listEvents`, `createEvent`, `getAgenda`, `getEvent`, `updateEvent`, `deleteEvent`, `listEventInstances`, `respondToEvent`); `inboxes().identity()` (`get`, `update`, `authorize`).
+- New resources and operations: `pods()` (`create`, `list` and `listAll` with the `client_id` filter, `get`, `update`, `delete`, `usage().get`); `agent().wallet()` (`get`, `topup`); `templates().ai()` (`draft`, `review`); `inboxes().calendar()` (`get`, `update`, `listEvents`, `createEvent`, `getAgenda`, `getEvent`, `updateEvent`, `deleteEvent`, `listEventInstances`, `respondToEvent`); `inboxes().identity()` (`get`, `update`, `authorize`).
 - `pod_id` goes in the create bodies of domains, claims, API keys, webhooks and inboxes and in their lists' query; `inboxes().threads().search` takes `mode` (`text`, `semantic`, `hybrid`).
 - `RequestOptions.builder().ifMatch(etag)` sends `If-Match` to the operations that declare it (the writes of an inbox's calendar); the API answers 412 when the resource changed since. The generator reads the header from the document.
-- `BillionSendException.getHeaders()` returns the failed answer's headers (lower-case names), so the x402 challenge of a 402 (`payment-required`) can be read; it is empty when there was no HTTP answer.
-- README: sections for the wallet, pods, the calendar, the AI editor and semantic search, and the test addresses; the resource table lists billing, team, notifications, exports and the inbox settings it had left out.
+- `BillionSendException.getHeaders()` returns the failed answer's headers (lower-case names); it is empty when there was no HTTP answer.
+- README: sections for pods, the calendar, the AI editor and semantic search, and the test addresses; the resource table lists billing, team, notifications, exports and the inbox settings it had left out.
 
 ## 0.4.0 (2026-11-29)
 

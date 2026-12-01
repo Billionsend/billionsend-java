@@ -146,17 +146,15 @@ class ClientTest extends MockTestBase {
     @Test
     void keepsTheHeadersOfTheFailedAnswer() {
       mock.reply(
-          "POST /agent/wallet/topup",
-          402,
-          ContractMock.error(402, "payment_required", "Pay"),
-          Map.of("PAYMENT-REQUIRED", "challenge"));
+          "GET /emails/{id}",
+          404,
+          ContractMock.error(404, "not_found", "Email not found"),
+          Map.of("X-Trace", "abc"));
       BillionSendException error =
           assertThrows(
-              BillionSendException.class,
-              () -> builder().maxRetries(0).build().agent().wallet().topup(Map.of("amount", 5)));
-      assertEquals(402, error.getStatusCode());
-      assertEquals("challenge", error.getHeaders().get("payment-required"));
-      assertEquals(null, mock.hits.get(0).headers.get("authorization"));
+              BillionSendException.class, () -> builder().maxRetries(0).build().emails().get(ID));
+      assertEquals(404, error.getStatusCode());
+      assertEquals("abc", error.getHeaders().get("x-trace"));
     }
 
     @Test

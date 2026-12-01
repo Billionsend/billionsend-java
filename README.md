@@ -2,7 +2,7 @@
 
 The official Java client for the [BillionSend](https://billionsend.com) email API: send email, run inboxes for people and agents, stream inbox events, verify webhooks, and manage domains, contacts and broadcasts.
 
-- Every API operation (266), generated from the BillionSend OpenAPI document and named after its `operationId`.
+- Every API operation (264), generated from the BillionSend OpenAPI document and named after its `operationId`.
 - Answers as Jackson `JsonNode` trees; failures as unchecked exceptions you can tell apart by class.
 - Safe sends: every send carries an `Idempotency-Key`, so retries after a timeout never send twice.
 - Iterables for every cursor list and for live inbox events, with automatic resume.
@@ -18,14 +18,14 @@ Maven:
 <dependency>
   <groupId>com.billionsend</groupId>
   <artifactId>billionsend-java</artifactId>
-  <version>0.5.0</version>
+  <version>0.7.0</version>
 </dependency>
 ```
 
 Gradle:
 
 ```kotlin
-implementation("com.billionsend:billionsend-java:0.5.0")
+implementation("com.billionsend:billionsend-java:0.7.0")
 ```
 
 ## Quick start
@@ -84,32 +84,6 @@ JsonNode signup =
 
 BillionSend agent = new BillionSend(signup.get("api_key").asText());
 System.out.println(signup.path("inbox").path("email_address").asText());
-```
-
-## An agent that pays from its own wallet
-
-`agent().wallet().topup(..)` needs no API key: the wallet that pays is the account. The first answer is a `402` whose `PAYMENT-REQUIRED` header is the [x402](https://x402.org) challenge; sign it with your x402 client and repeat the request with the signed payment in the `PAYMENT-SIGNATURE` header. The first top-up of a wallet opens its account and returns its key once; `agent().wallet().get()` reads the balance after that.
-
-```java
-BillionSend anonymous = new BillionSend(); // no key yet
-Map<String, Object> amount = Map.of("amount", 5); // whole US dollars: 5, 10, 20 or 50
-JsonNode paid;
-try {
-  paid = anonymous.agent().wallet().topup(amount);
-} catch (BillionSendException e) {
-  if (!Integer.valueOf(402).equals(e.getStatusCode())) {
-    throw e;
-  }
-  String signed = sign(e.getHeaders().get("payment-required")); // your x402 client
-  paid =
-      anonymous
-          .agent()
-          .wallet()
-          .topup(amount, RequestOptions.builder().header("PAYMENT-SIGNATURE", signed).build());
-}
-
-BillionSend agent = new BillionSend(paid.get("api_key").asText()); // returned once, by the first top-up
-System.out.println(agent.agent().wallet().get().get("balance_micros").asLong());
 ```
 
 ## Pods
@@ -359,7 +333,7 @@ Every method takes a last `RequestOptions` argument with `idempotencyKey`, `head
 | `verifications()` | availability, estimate, create, list, get |
 | `usage()`, `deliverability()` | get |
 | `inboxes()` | create, list, get, update, delete, send, `agent()` (get, update), `safety()` (get, update), `labels()` (create, list, update, delete), `threads()` (list, get, update, delete, search, `labels()`, `emails()`: list, get, reply, forward), `quarantine()` (list, release), `codes()` (latest), `drafts()` (create, list, get, update, delete, send, reject), `forwardAddresses()` (list, create, sendConfirmation, delete), `filters()` (set), `webhook()` (set), `messages()` (importValue), `identity()` (get, update, authorize), `calendar()` (get, update, listEvents, createEvent, getAgenda, getEvent, updateEvent, deleteEvent, listEventInstances, respondToEvent), `events()` (stream, streamInbox) |
-| `agent()` | signup, status, claimEmail, `billing()` (get, subscribe, payInvoice, cancel), `wallet()` (get, topup) |
+| `agent()` | signup, status, claimEmail, `billing()` (get, subscribe, payInvoice, cancel) |
 | `billing()` | get, `plans()` (list), `plan()` (change), `overage()` (set), `addons()` (set), `subscription()` (cancel, resume), `portal()` (create), `invoices()` (list, listAll) |
 | `team()`, `notifications()`, `exports()` | team: get, update, `members()`, `invitations()`; notification settings: get, `preferences()`, `addresses()`; exports: create, get |
 | `pods()` | create, list (and `listAll`, filtered by `client_id`), get, update, delete, `usage()` (get) |

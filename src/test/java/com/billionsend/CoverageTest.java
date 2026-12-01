@@ -344,8 +344,6 @@ class CoverageTest extends MockTestBase {
     calls.put("PATCH /pods/{pod_id}", bs -> bs.pods().update(ID, sampleBody("PATCH /pods/{pod_id}")));
     calls.put("DELETE /pods/{pod_id}", bs -> bs.pods().delete(ID));
     calls.put("GET /pods/{pod_id}/usage", bs -> bs.pods().usage().get(ID));
-    calls.put("GET /agent/wallet", bs -> bs.agent().wallet().get());
-    calls.put("POST /agent/wallet/topup", bs -> bs.agent().wallet().topup(sampleBody("POST /agent/wallet/topup")));
     calls.put("POST /templates/ai/draft", bs -> bs.templates().ai().draft(sampleBody("POST /templates/ai/draft")));
     calls.put("POST /templates/ai/review", bs -> bs.templates().ai().review(sampleBody("POST /templates/ai/review")));
     calls.put("GET /inboxes/{inbox_id}/identity", bs -> bs.inboxes().identity().get(ID));
@@ -368,7 +366,7 @@ class CoverageTest extends MockTestBase {
   void hasExactlyOneCallPerOperationInTheSnapshot() {
     Set<String> table = new TreeSet<>(CALLS.keySet());
     Set<String> spec = new TreeSet<>(ContractSpec.OPERATIONS.keySet());
-    assertEquals(266, spec.size(), "operations in the snapshot");
+    assertEquals(264, spec.size(), "operations in the snapshot");
     assertEquals(
         List.of(),
         spec.stream().filter(k -> !table.contains(k)).collect(Collectors.toList()),

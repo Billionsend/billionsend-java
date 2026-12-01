@@ -16,10 +16,6 @@ import java.util.stream.Collectors;
 final class ReadmeExamples {
   private final BillionSend client = new BillionSend("bs_...");
 
-  private static String sign(String challenge) {
-    return challenge;
-  }
-
   private static String draftAnswer(String subject, String text) {
     return "";
   }
@@ -36,28 +32,6 @@ final class ReadmeExamples {
                 "subject", "Welcome to Acme",
                 "html", "<p>Glad you are here.</p>"));
     System.out.println("queued " + sent.get("id").asText());
-  }
-
-  void agentWallet() {
-    BillionSend anonymous = new BillionSend(); // no key yet
-    Map<String, Object> amount = Map.of("amount", 5); // whole US dollars: 5, 10, 20 or 50
-    JsonNode paid;
-    try {
-      paid = anonymous.agent().wallet().topup(amount);
-    } catch (BillionSendException e) {
-      if (!Integer.valueOf(402).equals(e.getStatusCode())) {
-        throw e;
-      }
-      String signed = sign(e.getHeaders().get("payment-required")); // your x402 client
-      paid =
-          anonymous
-              .agent()
-              .wallet()
-              .topup(amount, RequestOptions.builder().header("PAYMENT-SIGNATURE", signed).build());
-    }
-
-    BillionSend agent = new BillionSend(paid.get("api_key").asText()); // returned once, by the first top-up
-    System.out.println(agent.agent().wallet().get().get("balance_micros").asLong());
   }
 
   void pods() {
